@@ -81,7 +81,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .menu-btn {
   position: relative; flex: none; width: 42px; height: 42px;
   border: 1px solid var(--line); background: #fff; border-radius: 12px;
-  cursor: pointer; transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+  cursor: pointer; z-index: 20;
+  transition: border-color .2s ease, background .2s ease, box-shadow .2s ease,
+              transform .32s cubic-bezier(.65,.05,.25,1);
 }
 .menu-btn:hover { border-color: var(--magenta); box-shadow: 0 2px 10px rgba(228,0,110,.14); }
 .menu-btn:active { background: #fff0f6; }
@@ -108,9 +110,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .menu-btn, .menu-line { transition: none; }
 }
-.sidebar-close { margin-left: auto; align-self: flex-start; background: none; border: 1px solid #3a3a3a; border-radius: 999px; color: #f5f2f2; font-size: 13px; font-weight: 700; line-height: 1; padding: 8px 12px; white-space: nowrap; }
 .sidebar-backdrop { display: none; }
-.sidebar { transition: margin-left .22s ease; }
+.sidebar { transition: margin-left .32s cubic-bezier(.65,.05,.25,1); }
 .layout.sidebar-collapsed .sidebar { margin-left: -300px; }
 .consent-btn {
   border: 1px solid var(--line); background: #fff; border-radius: 999px;
@@ -191,10 +192,15 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 @media (max-width: 820px) {
   .sidebar {
     position: fixed; inset: 0 auto 0 0; z-index: 15; width: 84vw; max-width: 320px;
-    transform: translateX(-105%); transition: transform .22s ease;
+    transform: translateX(-105%); transition: transform .32s cubic-bezier(.65,.05,.25,1);
     box-shadow: 4px 0 24px rgba(0,0,0,.25);
   }
   .sidebar.open { transform: none; }
+  .menu-btn.is-open {
+    transform: translateX(calc(min(84vw, 320px) - 74px));
+    background: #1f1f1f; border-color: #3a3a3a;
+    box-shadow: 0 2px 12px rgba(0,0,0,.35);
+  }
   .layout.sidebar-collapsed .sidebar { margin-left: 0; }
   .sidebar-backdrop { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 14; }
   .sidebar-backdrop[hidden] { display: none; }

@@ -409,14 +409,6 @@
       syncMenuBtn(!collapsed);
     }
   });
-  document.getElementById("sidebar-close").addEventListener("click", () => {
-    if (window.innerWidth <= 820) {
-      setMobileSidebar(false);
-    } else {
-      document.querySelector(".layout").classList.add("sidebar-collapsed");
-      syncMenuBtn(false);
-    }
-  });
   backdropEl.addEventListener("click", () => setMobileSidebar(false));
   function syncMenuBtnForViewport() {
     if (window.innerWidth <= 820) {
