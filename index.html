@@ -43,6 +43,7 @@
       <button class="menu-btn" id="menu-btn" type="button" aria-label="Q&A一覧を開く" aria-expanded="false"><span class="menu-line"></span><span class="menu-line"></span><span class="menu-line"></span></button>
       <p class="topbar-title">学生自治会内規チャット</p>
       <button class="mail-btn" id="mail-btn" type="button">メール返信</button>
+      <button class="mail-btn examples-btn" id="examples-btn" type="button">返信例集</button>
       <button class="consent-btn" id="consent-btn" type="button">記録：未設定</button>
     </header>
 
@@ -64,6 +65,25 @@
     </form>
     <p class="composer-note">氏名・電話番号・メールアドレスなどの個人情報は入力しないでください。</p>
   </main>
+</div>
+
+<div class="examples-backdrop" id="examples-modal" hidden>
+  <div class="examples-panel" role="dialog" aria-modal="true" aria-labelledby="examples-title">
+    <div class="examples-head">
+      <div>
+        <h2 id="examples-title">メール返信例集</h2>
+        <p>実メールをもとにした例文46件・18場面。〈〉を実際の内容に置き換え、送信前に宛名・日時・金額・添付を確認してください。</p>
+      </div>
+      <button type="button" class="examples-close" id="examples-close" aria-label="返信例集を閉じる">×</button>
+    </div>
+    <div class="examples-controls">
+      <label class="sr-only" for="examples-search">返信例を検索</label>
+      <input id="examples-search" type="search" placeholder="例文を検索（例：広告データ、催促、お礼）" autocomplete="off">
+      <p class="examples-count" id="examples-count" aria-live="polite"></p>
+    </div>
+    <div class="examples-chips" id="examples-chips" role="group" aria-label="場面で絞り込む"></div>
+    <div class="examples-list" id="examples-list"></div>
+  </div>
 </div>
 
 <div class="modal-backdrop" id="consent-modal" hidden>
@@ -91,6 +111,7 @@
 <!-- 内部情報データ（あれば読み込む。公開リポジトリには含まれない） -->
 <script src="data.local.js" onerror="void 0"></script>
 <script src="matcher.js"></script>
+<script src="examples.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

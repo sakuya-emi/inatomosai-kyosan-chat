@@ -800,7 +800,12 @@ const skipBtn = document.createElement("button");
 skipBtn.type = "button";
 skipBtn.className = "secondary";
 skipBtn.textContent = "貼らずに選ぶ";
-actions.append(analyzeBtn, skipBtn);
+const examplesBtn = document.createElement("button");
+examplesBtn.type = "button";
+examplesBtn.className = "secondary";
+examplesBtn.textContent = "返信例集を見る（46件）";
+examplesBtn.addEventListener("click", () => openExamples(null));
+actions.append(analyzeBtn, skipBtn, examplesBtn);
 bubble.appendChild(actions);
 scrollBottom();
 
@@ -838,6 +843,18 @@ stepStance();
 function stepStance() {
 const b = wizardStep("4. どのように返しますか？",
 "返信の中心になる文面が決まります。各選択肢の下に、本文へ入る内容の説明があります。");
+const topicExamples = EXAMPLE_SCENES.filter((s) => s.wizardTopic === state.topic);
+if (topicExamples.length > 0) {
+const linkBtn = document.createElement("button");
+linkBtn.type = "button";
+linkBtn.className = "examples-link-btn";
+const count = topicExamples.reduce((n, s) => n + s.examples.length, 0);
+linkBtn.textContent = count > 0
+? "この用件の返信例を見る（" + count + "件）"
+: "この用件の返信例を見る（実例なし）";
+linkBtn.addEventListener("click", () => openExamples(state.topic));
+b.appendChild(linkBtn);
+}
 wizardChoices(b, MAIL_STANCES, (choice) => {
 state.stance = choice.id;
 stepNextAction();
@@ -962,6 +979,152 @@ skipBtn.disabled = true;
 stepPartner(null);
 });
 }
+
+
+/* ---------- メール返信例集 ---------- */
+const EXAMPLE_SCENES = window.MAIL_EXAMPLE_SCENES || [];
+let examplesSceneFilter = "all";
+let examplesTopicFilter = null;
+
+function examplesMatchingScenes() {
+const q = document.getElementById("examples-search").value.trim().toLowerCase();
+return EXAMPLE_SCENES
+.filter((scene) => examplesSceneFilter === "all" || scene.id === examplesSceneFilter)
+.filter((scene) => !examplesTopicFilter || scene.wizardTopic === examplesTopicFilter || scene.wizardStance === examplesTopicFilter)
+.map((scene) => {
+if (!q) return scene;
+const sceneHit = (scene.title + " " + (scene.notes || []).join(" ")).toLowerCase().includes(q);
+const examples = scene.examples.filter((ex) =>
+sceneHit || (ex.id + " " + ex.title + " " + ex.scene + " " + ex.summary + " " + ex.source + " " + ex.body).toLowerCase().includes(q));
+return Object.assign({}, scene, { examples, _sceneHit: sceneHit });
+})
+.filter((scene) => !q || scene.examples.length > 0 || (scene.noExample && scene._sceneHit));
+}
+
+function renderExamples() {
+const chipsEl = document.getElementById("examples-chips");
+chipsEl.textContent = "";
+const mkChip = (id, label) => {
+const btn = document.createElement("button");
+btn.type = "button";
+btn.textContent = label;
+btn.className = examplesSceneFilter === id && !examplesTopicFilter ? "active" : "";
+btn.setAttribute("aria-pressed", btn.className === "active" ? "true" : "false");
+btn.addEventListener("click", () => {
+examplesSceneFilter = id;
+examplesTopicFilter = null;
+renderExamples();
+});
+chipsEl.appendChild(btn);
+};
+mkChip("all", "すべての場面");
+EXAMPLE_SCENES.forEach((scene) =>
+mkChip(scene.id, scene.id + ". " + scene.title + (scene.noExample ? "（実例なし）" : "（" + scene.examples.length + "件）")));
+
+const listEl = document.getElementById("examples-list");
+listEl.textContent = "";
+const scenes = examplesMatchingScenes();
+let shown = 0;
+scenes.forEach((scene) => {
+const h = document.createElement("h3");
+h.className = "example-scene-title";
+h.textContent = scene.id + ". " + scene.title;
+listEl.appendChild(h);
+if (scene.noExample) {
+const box = document.createElement("div");
+box.className = "example-none";
+const badge = document.createElement("span");
+badge.className = "none-badge";
+badge.textContent = "実例なし";
+box.appendChild(badge);
+(scene.notes || []).forEach((note) => {
+const p = document.createElement("p");
+p.textContent = note;
+box.appendChild(p);
+});
+listEl.appendChild(box);
+return;
+}
+scene.examples.forEach((ex) => {
+shown++;
+const card = document.createElement("article");
+card.className = "example-card";
+const title = document.createElement("h3");
+title.textContent = "例" + ex.id + " " + ex.title;
+card.appendChild(title);
+[["場面", ex.scene], ["相手のメール要旨", ex.summary], ["出典", ex.source]].forEach(([label, value]) => {
+if (!value) return;
+const p = document.createElement("p");
+p.className = "example-meta";
+const strong = document.createElement("strong");
+strong.textContent = label + "：";
+p.append(strong, document.createTextNode(value));
+card.appendChild(p);
+});
+const body = document.createElement("div");
+body.className = "example-body";
+body.textContent = ex.body;
+card.appendChild(body);
+const actions = document.createElement("div");
+actions.className = "example-actions";
+const copyBtn = document.createElement("button");
+copyBtn.type = "button";
+copyBtn.className = "example-copy";
+copyBtn.textContent = "例文をコピーする";
+copyBtn.addEventListener("click", async () => {
+try {
+await navigator.clipboard.writeText(ex.body);
+copyBtn.textContent = "コピーしました";
+} catch (e) {
+const ta = document.createElement("textarea");
+ta.value = ex.body;
+ta.style.position = "fixed";
+ta.style.opacity = "0";
+document.body.appendChild(ta);
+ta.select();
+let ok = false;
+try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+ta.remove();
+copyBtn.textContent = ok ? "コピーしました" : "コピーできませんでした（長押しで選択してください）";
+}
+setTimeout(() => { copyBtn.textContent = "例文をコピーする"; }, 2500);
+});
+actions.appendChild(copyBtn);
+card.appendChild(actions);
+listEl.appendChild(card);
+});
+});
+if (scenes.length === 0) {
+const p = document.createElement("p");
+p.className = "examples-empty";
+p.textContent = "条件に合う例文がありません。検索語や場面を変えてみてください。";
+listEl.appendChild(p);
+}
+document.getElementById("examples-count").textContent =
+"例文" + shown + "件を表示中（全46件・18場面）";
+}
+
+function openExamples(topicFilter) {
+examplesTopicFilter = topicFilter || null;
+examplesSceneFilter = "all";
+document.getElementById("examples-search").value = "";
+document.getElementById("examples-modal").hidden = false;
+renderExamples();
+document.getElementById("examples-list").scrollTop = 0;
+document.getElementById("examples-close").focus();
+}
+function closeExamples() {
+document.getElementById("examples-modal").hidden = true;
+}
+document.getElementById("examples-btn").addEventListener("click", () => openExamples(null));
+document.getElementById("examples-close").addEventListener("click", closeExamples);
+document.getElementById("examples-modal").addEventListener("click", (ev) => {
+if (ev.target.id === "examples-modal") closeExamples();
+});
+document.getElementById("examples-search").addEventListener("input", renderExamples);
+document.addEventListener("keydown", (ev) => {
+if (ev.key === "Escape" && !document.getElementById("examples-modal").hidden) closeExamples();
+});
 
 document.getElementById("mail-btn").addEventListener("click", startMailWizard);
 
