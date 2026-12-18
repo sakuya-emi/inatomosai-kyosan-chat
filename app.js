@@ -92,7 +92,16 @@
     if (inList) html += "</ul>";
     return html;
   }
-  function scrollBottom() { chatEl.scrollTop = chatEl.scrollHeight; }
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function scrollBottom() {
+    chatEl.scrollTo({ top: chatEl.scrollHeight, behavior: reducedMotion ? "auto" : "smooth" });
+  }
+  // 送信した自分の質問が画面の一番上に来るまでスクロールする
+  function scrollToMessage(el) {
+    const top = chatEl.scrollTop + el.getBoundingClientRect().top -
+      chatEl.getBoundingClientRect().top - 12;
+    chatEl.scrollTo({ top, behavior: reducedMotion ? "auto" : "smooth" });
+  }
 
   function addUserMessage(text) {
     const div = document.createElement("div");
@@ -100,7 +109,15 @@
     div.innerHTML = '<div class="bubble"></div>';
     div.querySelector(".bubble").textContent = text;
     chatEl.appendChild(div);
-    scrollBottom();
+    return div;
+  }
+
+  function addTyping() {
+    const div = document.createElement("div");
+    div.className = "msg bot typing";
+    div.innerHTML = '<div class="bubble"><span class="typing-dots"><span></span><span></span><span></span></span></div>';
+    chatEl.appendChild(div);
+    return div;
   }
 
   function addChips(container, questions) {
@@ -202,7 +219,6 @@
     chatEl.appendChild(div);
     if (opts.chips) addChips(bubble, opts.chips);
     if (opts.feedbackFor) addFeedbackRow(bubble, opts.feedbackFor.question, opts.feedbackFor.intent);
-    scrollBottom();
     return bubble;
   }
 
@@ -210,8 +226,18 @@
   function ask(rawQuestion) {
     const question = String(rawQuestion || "").trim();
     if (!question) return;
-    addUserMessage(question);
+    const userEl = addUserMessage(question);
+    // 自分の質問が画面の一番上に移るまでアニメーションでスクロールし、
+    // 回答はその下に出す（画面が切り替わったことが分かるように）
+    requestAnimationFrame(() => scrollToMessage(userEl));
+    const typingEl = addTyping();
+    setTimeout(() => {
+      typingEl.remove();
+      answerQuestion(question);
+    }, reducedMotion ? 0 : 550);
+  }
 
+  function answerQuestion(question) {
     const result = matcher.match(question, intents, { lastCat });
     const privateHit = looksPrivate(question);
 
