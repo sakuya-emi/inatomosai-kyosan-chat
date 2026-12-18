@@ -357,35 +357,69 @@
   searchEl.addEventListener("input", renderList);
   renderList();
 
-  /* ---------- よくある質問（質問ログ集計ランキング） ---------- */
+  /* ---------- よくある質問（部署・範囲ごとに切り替え） ---------- */
   (function renderPopular() {
     const pop = window.KYOSAN_POPULAR;
-    if (!pop || !Array.isArray(pop.ids) || !pop.ids.length) return;
+    if (!pop) return;
+    const groups = Array.isArray(pop.groups) && pop.groups.length
+      ? pop.groups
+      : (Array.isArray(pop.ids) && pop.ids.length ? [{ id: "all", label: "全体", ids: pop.ids }] : []);
+    if (!groups.length) return;
+    const tabsEl = document.getElementById("popular-tabs");
     const listEl = document.getElementById("popular-list");
-    let shown = 0;
-    pop.ids.forEach((id, i) => {
-      const intent = intents.find((it) => it.id === id);
-      if (!intent) return;
-      const li = document.createElement("li");
-      const btn = document.createElement("button");
-      btn.type = "button";
-      const rank = document.createElement("span");
-      rank.className = "popular-rank";
-      rank.textContent = String(shown + 1);
-      const label = document.createElement("span");
-      label.textContent = intent.title;
-      btn.append(rank, label);
-      btn.addEventListener("click", () => {
-        document.getElementById("sidebar").classList.remove("open");
-        const bd = document.getElementById("sidebar-backdrop");
-        if (bd) bd.hidden = true;
-        ask(intent.examples && intent.examples[0] ? intent.examples[0] : intent.title);
+
+    function renderGroup(group) {
+      listEl.innerHTML = "";
+      let shown = 0;
+      group.ids.forEach((id) => {
+        const intent = intents.find((it) => it.id === id);
+        if (!intent) return;
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const rank = document.createElement("span");
+        rank.className = "popular-rank";
+        rank.textContent = String(shown + 1);
+        const label = document.createElement("span");
+        label.textContent = intent.title;
+        btn.append(rank, label);
+        btn.addEventListener("click", () => {
+          document.getElementById("sidebar").classList.remove("open");
+          const bd = document.getElementById("sidebar-backdrop");
+          if (bd) bd.hidden = true;
+          ask(intent.examples && intent.examples[0] ? intent.examples[0] : intent.title);
+        });
+        li.appendChild(btn);
+        listEl.appendChild(li);
+        shown++;
       });
-      li.appendChild(btn);
-      listEl.appendChild(li);
-      shown++;
+      listEl.classList.remove("switching");
+      void listEl.offsetWidth;
+      listEl.classList.add("switching");
+      return shown;
+    }
+
+    let anyShown = false;
+    groups.forEach((group, i) => {
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.textContent = group.label;
+      tab.setAttribute("role", "tab");
+      tab.className = i === 0 ? "active" : "";
+      tab.setAttribute("aria-selected", i === 0 ? "true" : "false");
+      tab.addEventListener("click", () => {
+        tabsEl.querySelectorAll("button").forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        tab.classList.add("active");
+        tab.setAttribute("aria-selected", "true");
+        renderGroup(group);
+      });
+      tabsEl.appendChild(tab);
     });
-    if (shown) document.getElementById("popular").hidden = false;
+    anyShown = renderGroup(groups[0]) > 0;
+    if (anyShown) document.getElementById("popular").hidden = false;
   })();
 
   const sidebarEl = document.getElementById("sidebar");

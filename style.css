@@ -250,3 +250,23 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   .popular-list button { transition: none; }
   .popular-list button:hover { transform: none; }
 }
+
+.popular-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 9px; }
+.popular-tabs button {
+  border: 1px solid #3a3a3a; background: transparent; color: #b1b1b2;
+  border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 700;
+  transition: color .18s ease, border-color .18s ease, background .18s ease;
+}
+.popular-tabs button:hover { color: #f5f2f2; border-color: var(--orange); }
+.popular-tabs button.active {
+  background: var(--magenta); border-color: var(--magenta); color: #fff;
+}
+.popular-list.switching { animation: popular-in .28s cubic-bezier(.65,.05,.25,1); }
+@keyframes popular-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .popular-tabs button { transition: none; }
+  .popular-list.switching { animation: none; }
+}
