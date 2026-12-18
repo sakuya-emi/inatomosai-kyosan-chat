@@ -127,7 +127,11 @@ const cases = [
   ["広報のSNS投稿はどう進める？", "publicity-operation"],
   ["投稿に誤字があったらどうする？", "publicity-operation"],
   ["各部署の提出期限はどう決める？", "dept-leader-deadlines"],
-  ["リートレでは何を議題にする？", "dept-leader-deadlines"]
+  ["リートレでは何を議題にする？", "dept-leader-deadlines"],
+  ["外部出展者の調整はどう進める？", "external-exhibitor"],
+  ["出展ブースの配置と電源はどう確認する？", "external-exhibitor"],
+  ["共有ドライブのパスワードをチャットに書いていい？", "credential-safety"],
+  ["認証情報はどう共有する？", "credential-safety"]
 ];
 
 let failed = 0;
