@@ -37,16 +37,21 @@
         id: "sports-" + name, label: name + "部署", cats: [],
         ids: ["sports-day-depts", "org-structure", "equipment", "who-to-ask"]
       })) },
-    { id: "inatomosai", label: "稲友祭", cats: ["全体像", "当日・終了後", "学生企画・援助金"],
+    { id: "inatomosai", label: "稲友祭",
+      cats: ["全体像", "当日・終了後", "学生企画・援助金", "ステージ企画", "タレント部署", "運営部署", "広報部署", "装飾部署"],
       ids: ["inatomosai-depts", "org-structure", "duties", "schedule", "rates", "festival-day", "thank-you"],
       children: [
         { id: "ina-kyosan", label: "協賛部署",
           cats: ["全体像", "資料・テンプレート", "企業への依頼", "お金・書類", "パンフレット広告", "協賛品", "当日・終了後", "困ったとき"], ids: [] },
-        ...["タレント", "運営", "広報", "装飾"].map((name) => ({
-          id: "ina-" + name, label: name + "部署", cats: [],
-          ids: ["inatomosai-depts", "org-structure", "festival-day", "who-to-ask"]
-        })),
-        { id: "ina-stage", label: "ステージ企画（＆音響）", cats: [],
+        { id: "ina-タレント", label: "タレント部署", cats: ["タレント部署"],
+          ids: ["inatomosai-depts", "org-structure", "festival-day", "who-to-ask"] },
+        { id: "ina-運営", label: "運営部署", cats: ["運営部署"],
+          ids: ["inatomosai-depts", "org-structure", "festival-day", "who-to-ask", "lost-and-found"] },
+        { id: "ina-広報", label: "広報部署", cats: ["広報部署"],
+          ids: ["inatomosai-depts", "org-structure", "festival-day", "who-to-ask", "sns-contact"] },
+        { id: "ina-装飾", label: "装飾部署", cats: ["装飾部署"],
+          ids: ["inatomosai-depts", "org-structure", "festival-day", "who-to-ask", "accounting-rules"] },
+        { id: "ina-stage", label: "ステージ企画（＆音響）", cats: ["ステージ企画"],
           ids: ["inatomosai-depts", "org-structure", "festival-day", "equipment"] }
       ] },
     { id: "kyosan", label: "協賛部署",

@@ -111,7 +111,23 @@ const cases = [
   ["鍵報告はどうする？", "key-report"],
   ["自治棟を開けたら連絡する？", "key-report"],
   ["部署長同士の連絡はどこでする？", "communication-rules"],
-  ["遅刻・欠席は誰に連絡する？", "communication-rules"]
+  ["遅刻・欠席は誰に連絡する？", "communication-rules"],
+  ["引継ぎでは何を残せばいい？", "handover-decisions"],
+  ["次期役員候補への打診はどう進める？", "handover-decisions"],
+  ["ステージ企画では何を準備する？", "stage-operation"],
+  ["出演団体の音源はどう受け取る？", "stage-operation"],
+  ["映像卓の担当と接続確認はどうする？", "sound-venue"],
+  ["体育館でスピーカーを置くときの注意は？", "sound-venue"],
+  ["タレント出演の交渉はどう進める？", "talent-operation"],
+  ["控室には何を用意する？", "talent-operation"],
+  ["装飾の制作物はどう管理する？", "decoration-operation"],
+  ["高所作業の注意点は？", "decoration-operation"],
+  ["運営部署の仕事は？", "operations-dept"],
+  ["模擬店の巡回では何を見る？", "operations-dept"],
+  ["広報のSNS投稿はどう進める？", "publicity-operation"],
+  ["投稿に誤字があったらどうする？", "publicity-operation"],
+  ["各部署の提出期限はどう決める？", "dept-leader-deadlines"],
+  ["リートレでは何を議題にする？", "dept-leader-deadlines"]
 ];
 
 let failed = 0;
