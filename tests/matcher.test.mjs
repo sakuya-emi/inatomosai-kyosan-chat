@@ -74,6 +74,14 @@ const cases = [
   ["こんにちは", "greeting"],
   ["ありがとう", "thanks"],
   // ひらがな・誤字気味
+  ["学生企画の援助金はどう申請する？", "aid-grant-apply"],
+  ["援助金のレシート提出はどうする", "aid-grant-settlement"],
+  ["忘れ物が出たらどうする？", "lost-and-found"],
+  ["暗号化された添付ファイルが届いた", "encrypted-attachment"],
+  ["メールを送る前に何を確認する？", "mail-send-check"],
+  ["審査がある協賛って何？", "sponsor-screening"],
+  ["企業の問い合わせフォームから依頼していい？", "inquiry-form-request"],
+  ["外部業者への支払いはどう進める？", "vendor-payment"],
   ["けいさいりょう いくら", "rates"],
   ["きょうさんぼーど", "sponsor-board"],
   ["ほうもんのもちもの", "visit-items"]

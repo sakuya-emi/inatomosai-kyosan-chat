@@ -37,7 +37,7 @@
         id: "sports-" + name, label: name + "部署", cats: [],
         ids: ["sports-day-depts", "org-structure", "equipment", "who-to-ask"]
       })) },
-    { id: "inatomosai", label: "稲友祭", cats: ["全体像", "当日・終了後"],
+    { id: "inatomosai", label: "稲友祭", cats: ["全体像", "当日・終了後", "学生企画・援助金"],
       ids: ["inatomosai-depts", "org-structure", "duties", "schedule", "rates", "festival-day", "thank-you"],
       children: [
         { id: "ina-kyosan", label: "協賛部署",
