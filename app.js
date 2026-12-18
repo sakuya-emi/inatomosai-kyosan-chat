@@ -357,6 +357,37 @@
   searchEl.addEventListener("input", renderList);
   renderList();
 
+  /* ---------- よくある質問（質問ログ集計ランキング） ---------- */
+  (function renderPopular() {
+    const pop = window.KYOSAN_POPULAR;
+    if (!pop || !Array.isArray(pop.ids) || !pop.ids.length) return;
+    const listEl = document.getElementById("popular-list");
+    let shown = 0;
+    pop.ids.forEach((id, i) => {
+      const intent = intents.find((it) => it.id === id);
+      if (!intent) return;
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const rank = document.createElement("span");
+      rank.className = "popular-rank";
+      rank.textContent = String(shown + 1);
+      const label = document.createElement("span");
+      label.textContent = intent.title;
+      btn.append(rank, label);
+      btn.addEventListener("click", () => {
+        document.getElementById("sidebar").classList.remove("open");
+        const bd = document.getElementById("sidebar-backdrop");
+        if (bd) bd.hidden = true;
+        ask(intent.examples && intent.examples[0] ? intent.examples[0] : intent.title);
+      });
+      li.appendChild(btn);
+      listEl.appendChild(li);
+      shown++;
+    });
+    if (shown) document.getElementById("popular").hidden = false;
+  })();
+
   const sidebarEl = document.getElementById("sidebar");
   const backdropEl = document.getElementById("sidebar-backdrop");
   const menuBtn = document.getElementById("menu-btn");

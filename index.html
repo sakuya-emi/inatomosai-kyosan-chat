@@ -25,6 +25,11 @@
       <button class="sidebar-close" id="sidebar-close" type="button" aria-label="Q&A一覧を閉じる">× 閉じる</button>
     </div>
 
+    <div class="popular" id="popular" hidden>
+      <p class="popular-title">よくある質問</p>
+      <ol class="popular-list" id="popular-list"></ol>
+    </div>
+
     <label class="search-label" for="qa-search">Q&amp;Aを照会する</label>
     <input id="qa-search" type="search" placeholder="例：掲載料、訪問、催促" autocomplete="off">
     <div class="cat-row" id="cat-row" role="group" aria-label="カテゴリ"></div>
@@ -72,6 +77,7 @@
 
 <script src="config.js"></script>
 <script src="data.js"></script>
+<script src="popular.js"></script>
 <!-- 内部情報データ（あれば読み込む。公開リポジトリには含まれない） -->
 <script src="data.local.js" onerror="void 0"></script>
 <script src="matcher.js"></script>

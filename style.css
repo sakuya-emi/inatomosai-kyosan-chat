@@ -219,3 +219,28 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .typing-dots span { animation: none; }
 }
+
+.popular { margin: 2px 0 14px; }
+.popular-title {
+  margin: 0 0 8px; font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--orange);
+}
+.popular-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: popular; }
+.popular-list button {
+  width: 100%; display: flex; align-items: center; gap: 10px; text-align: left;
+  background: #262626; border: 1px solid #383838; border-radius: 10px;
+  color: #f5f2f2; padding: 9px 11px; font-size: 13.5px; line-height: 1.45;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+.popular-list button:hover { border-color: var(--magenta); background: #2e2229; transform: translateX(2px); }
+.popular-rank {
+  flex: none; width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 12px; font-weight: 800;
+  background: #3a3a3a; color: #d8d2d2;
+}
+.popular-list li:nth-child(1) .popular-rank { background: var(--magenta); color: #fff; }
+.popular-list li:nth-child(2) .popular-rank { background: var(--orange); color: #fff; }
+.popular-list li:nth-child(3) .popular-rank { background: #f5f2f2; color: var(--ink); }
+@media (prefers-reduced-motion: reduce) {
+  .popular-list button { transition: none; }
+  .popular-list button:hover { transform: none; }
+}
