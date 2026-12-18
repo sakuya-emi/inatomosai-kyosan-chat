@@ -321,7 +321,7 @@
       btn.querySelector(".qa-cat").textContent = intent.cat;
       btn.querySelector(".qa-title").textContent = intent.title;
       btn.addEventListener("click", () => {
-        document.getElementById("sidebar").classList.remove("open");
+        sidebarEl.classList.remove("open"); backdropEl.hidden = true;
         ask(intent.examples[0] || intent.title);
       });
       li.appendChild(btn);
@@ -332,19 +332,32 @@
   renderList();
 
   const sidebarEl = document.getElementById("sidebar");
-  document.getElementById("menu-btn").addEventListener("click", () => {
+  const backdropEl = document.getElementById("sidebar-backdrop");
+  const menuBtn = document.getElementById("menu-btn");
+  function setMobileSidebar(open) {
+    sidebarEl.classList.toggle("open", open);
+    backdropEl.hidden = !open;
+    menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  menuBtn.addEventListener("click", () => {
     if (window.innerWidth <= 820) {
-      sidebarEl.classList.toggle("open");
+      setMobileSidebar(!sidebarEl.classList.contains("open"));
     } else {
-      document.querySelector(".layout").classList.toggle("sidebar-collapsed");
+      const collapsed = document.querySelector(".layout").classList.toggle("sidebar-collapsed");
+      menuBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
     }
   });
   document.getElementById("sidebar-close").addEventListener("click", () => {
     if (window.innerWidth <= 820) {
-      sidebarEl.classList.remove("open");
+      setMobileSidebar(false);
     } else {
       document.querySelector(".layout").classList.add("sidebar-collapsed");
+      menuBtn.setAttribute("aria-expanded", "false");
     }
+  });
+  backdropEl.addEventListener("click", () => setMobileSidebar(false));
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") setMobileSidebar(false);
   });
 
   /* ---------- 初期メッセージ ---------- */

@@ -79,7 +79,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 }
 .topbar-title { margin: 0; font-weight: 700; flex: 1; }
 .menu-btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 10px; }
-.sidebar-close { margin-left: auto; align-self: flex-start; background: none; border: none; color: #b1b1b2; font-size: 22px; line-height: 1; padding: 4px 8px; }
+.sidebar-close { margin-left: auto; align-self: flex-start; background: none; border: 1px solid #3a3a3a; border-radius: 999px; color: #f5f2f2; font-size: 13px; font-weight: 700; line-height: 1; padding: 8px 12px; white-space: nowrap; }
+.sidebar-backdrop { display: none; }
 .sidebar { transition: margin-left .22s ease; }
 .layout.sidebar-collapsed .sidebar { margin-left: -300px; }
 .consent-btn {
@@ -166,6 +167,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   }
   .sidebar.open { transform: none; }
   .layout.sidebar-collapsed .sidebar { margin-left: 0; }
+  .sidebar-backdrop { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 14; }
+  .sidebar-backdrop[hidden] { display: none; }
   .topbar-title { font-size: 15px; }
   .bubble { max-width: 94%; }
 }
