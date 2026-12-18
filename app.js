@@ -576,24 +576,57 @@
 メール全文の理解はせず、「何を聞かれているか」を選択してもらい、
 テンプレートで返信文を組み立てる。貼り付けた本文は記録・送信しない。 */
 const MAIL_TOPICS = [
-{ id: "schedule", label: "日程調整・アポ", kw: ["日程", "候補", "訪問", "アポ", "打ち合わせ", "お伺い", "何時", "ご都合"]},
-{ id: "sponsor-decided", label: "協賛決定の連絡", kw: ["実施決定", "協賛いたします", "協賛させて", "決定いたしました"]},
-{ id: "money", label: "金額・掲載料・振込先", kw: ["金額", "掲載料", "料金", "費用", "振込", "振込先", "お支払い", "いくら", "口座"]},
-{ id: "ad-data", label: "広告データ・表記確認", kw: ["広告", "データ", "原稿", "入稿", "デザイン", "ロゴ", "表記", "枠なし", "広告枠", "パンフレット", "掲載"]},
-{ id: "documents", label: "契約書・請求書・領収書", kw: ["契約書", "請求書", "領収書", "依頼状", "書類", "押印", "署名"]},
+{ id: "schedule", label: "日程調整（訪問・打ち合わせの日時）", kw: ["日程", "候補", "訪問", "アポ", "打ち合わせ", "お伺い", "何時", "ご都合"]},
+{ id: "sponsor-decided", label: "協賛決定の連絡を受けた", kw: ["実施決定", "協賛いたします", "協賛させて", "決定いたしました"]},
+{ id: "sponsor-request", label: "協賛のお願いをしたい（こちらから依頼）", kw: ["協賛のお願い", "ご協賛", "ご検討いただけ", "協賛依頼"]},
+{ id: "money", label: "金額・掲載料・振込先の確認", kw: ["金額", "掲載料", "料金", "費用", "振込", "振込先", "お支払い", "いくら", "口座"]},
+{ id: "ad-data", label: "広告データの提出・修正・表記確認", kw: ["広告", "データ", "原稿", "入稿", "デザイン", "ロゴ", "表記", "枠なし", "広告枠", "パンフレット", "掲載"]},
+{ id: "documents", label: "契約書・依頼状・請求書・領収書の手続き", kw: ["契約書", "請求書", "領収書", "依頼状", "書類", "押印", "署名"]},
 { id: "goods", label: "協賛品の発送・受け取り", kw: ["協賛品", "物品", "景品", "受け取り", "受取", "発送", "配送", "納品"]},
-{ id: "send-materials", label: "企画書・資料の送付依頼", kw: ["資料", "送って", "お送り", "添付", "企画書", "協賛資料"]},
-{ id: "thanks-report", label: "お礼・報告", kw: ["お礼", "ありがとう", "報告書", "終了", "無事"]},
-{ id: "decline", label: "お断り・辞退の連絡", kw: ["辞退", "見送", "難しい", "お断り", "今回は"]},
-{ id: "other", label: "その他・確認事項", kw: []}
+{ id: "send-materials", label: "企画書・資料を送ってほしいと言われた", kw: ["資料", "送って", "お送り", "添付", "企画書", "協賛資料"]},
+{ id: "thanks-report", label: "お礼・終了報告を送りたい", kw: ["お礼", "ありがとう", "報告書", "終了", "無事"]},
+{ id: "decline", label: "相手からお断り・辞退の連絡を受けた", kw: ["辞退", "見送", "難しい", "お断り", "今回は"]},
+{ id: "question", label: "相手からの質問・確認事項に答える", kw: ["ご質問", "教えて", "確認させて", "いかがでしょうか", "でしょうか"]},
+{ id: "other", label: "その他（当てはまるものがない）", kw: []}
 ];
 const MAIL_STANCES = [
-{ id: "accept", label: "承諾する"},
-{ id: "propose", label: "日時候補を提示する"},
-{ id: "check", label: "確認してから返答する"},
-{ id: "apologize", label: "お詫びする"},
-{ id: "decline", label: "丁重にお断りする"},
-{ id: "attach", label: "資料を添付して送る"}
+{ id: "accept", label: "相手の提案・内容を受け入れる", desc: "承知したことと、次の手続きを進めることを伝えます"},
+{ id: "propose", label: "こちらから日時候補を提示する", desc: "学生側が訪問・打ち合わせの候補日時を出します"},
+{ id: "check", label: "部署内で確認してから改めて返答する", desc: "即答せず、確認後に連絡することを伝えます"},
+{ id: "answer", label: "相手の質問に回答する", desc: "聞かれた内容への回答を本文に入れます"},
+{ id: "request", label: "こちらからお願い・依頼をする", desc: "協賛や協力のお願いを切り出します"},
+{ id: "apologize", label: "遅れ・不備をお詫びする", desc: "学生側の対応の遅れや不備について謝罪します"},
+{ id: "decline", label: "希望に添えないことを丁重に伝える", desc: "代替案の提示や、改めて相談する形にします"},
+{ id: "attach", label: "資料を添付して送る", desc: "添付資料の案内と確認のお願いを入れます"}
+];
+const MAIL_HISTORIES = [
+{ id: "first", label: "初めて連絡する相手", desc: "「突然のご連絡失礼いたします」から始めます"},
+{ id: "continuing", label: "前回に続くやり取り", desc: "前回の連絡へのお礼から始めます"},
+{ id: "long-gap", label: "間が空いた相手への連絡", desc: "「ご無沙汰しております」から始めます"},
+{ id: "none", label: "特になし（経緯は書かない）", desc: "通常の挨拶から始めます"}
+];
+const MAIL_NEXT_ACTIONS = [
+{ id: "none", label: "特になし（お願いは書かない）"},
+{ id: "confirm", label: "内容を確認してほしい"},
+{ id: "sign", label: "署名・捺印して返送してほしい"},
+{ id: "reply-date", label: "日程の可否を返信してほしい"},
+{ id: "send-data", label: "広告データ・資料を送ってほしい"},
+{ id: "pay", label: "振込手続きをお願いしたい"},
+{ id: "wait", label: "こちらからの次の連絡を待ってほしい"}
+];
+const MAIL_URGENCIES = [
+{ id: "none", label: "期限は書かない"},
+{ id: "soon", label: "できるだけ早めにお願いしたい", desc: "日付は明記せず、早めの対応をお願いします"},
+{ id: "deadline", label: "日付を指定して期限を書く", desc: "次の入力欄で期限の日付を指定します"}
+];
+const MAIL_ATTACHMENTS = [
+{ id: "none", label: "添付なし"},
+{ id: "request-letter", label: "依頼状を添付する"},
+{ id: "proposal", label: "企画書を添付する"},
+{ id: "contract", label: "契約書・請求書を添付する"},
+{ id: "pamphlet", label: "昨年度パンフレットを添付する"},
+{ id: "report", label: "報告書・写真を添付する"},
+{ id: "other-file", label: "その他のファイルを添付する", desc: "ファイル名は次の入力欄で指定します"}
 ];
 
 function wizardChoices(bubble, choices, onPick, suggestedId) {
@@ -602,7 +635,15 @@ row.className = "wizard-choices";
 choices.forEach((choice) => {
 const btn = document.createElement("button");
 btn.type = "button";
-btn.textContent = choice.label + (choice.id === suggestedId? "（推測）": "");
+const main = document.createElement("span");
+main.textContent = choice.label + (choice.id === suggestedId? "（推測）": "");
+btn.appendChild(main);
+if (choice.desc) {
+const desc = document.createElement("span");
+desc.className = "choice-desc";
+desc.textContent = choice.desc;
+btn.appendChild(desc);
+}
 if (choice.id === suggestedId) btn.className = "suggested";
 btn.addEventListener("click", () => {
 row.querySelectorAll("button").forEach((b) => { b.disabled = true;});
@@ -615,6 +656,13 @@ row.appendChild(btn);
 });
 bubble.appendChild(row);
 return row;
+}
+
+function wizardStep(title, why) {
+return addBotMessage(
+'<p class="wizard-q">' + title + "</p>" +
+(why? '<p class="wizard-why">' + why + "</p>": "")
+);
 }
 
 function maskPrivateInfo(text) {
@@ -644,20 +692,28 @@ const isCompany = state.partner === "company";
 const senderRole = isCompany
 ? "名古屋文理大学 学生自治会 稲友祭協賛部署"
 : "名古屋文理大学 学生自治会";
-const intro = isCompany
-? "突然のご連絡失礼いたします。\n" + senderRole + "を担当しております、〈氏名〉と申します。\n稲友祭へのご協賛につきまして、日頃よりご理解とご協力をいただき、誠にありがとうございます。"
-: "お世話になっております。\n" + senderRole + "の〈氏名〉と申します。";
+const greeting = state.history === "first"
+? "突然のご連絡失礼いたします。"
+: state.history === "long-gap"
+? "ご無沙汰しております。"
+: state.history === "continuing"
+? "先日はご連絡いただき、誠にありがとうございました。"
+: "お世話になっております。";
+const intro = greeting + "\n" + senderRole + (isCompany? "を担当しております、〈氏名〉と申します。": "の〈氏名〉と申します。") +
+(isCompany? "\n稲友祭へのご協賛につきまして、日頃よりご理解とご協力をいただき、誠にありがとうございます。": "");
 
 const topicLine = {
 schedule: "訪問日程",
 money: "掲載料・お振込",
 "sponsor-decided": "ご協賛",
+"sponsor-request": "稲友祭へのご協賛のお願い",
 "ad-data": "パンフレット広告データ",
 documents: "契約書・依頼状等の書類",
 goods: "協賛品",
 "send-materials": "企画書・資料",
 "thanks-report": "稲友祭終了のご報告",
 decline: "ご連絡",
+question: "ご質問",
 other: "ご連絡"
 }[state.topic] || "ご連絡";
 
@@ -665,32 +721,70 @@ const bodyByStance = {
 accept: topicLine + "の件、ご連絡いただきありがとうございます。\nご提示いただいた内容で承知いたしました。学生側で次の手続きを進めさせていただきます。\n進捗がありましたら、改めてこちらからご連絡いたします。",
 propose: topicLine + "の件、ご連絡いただきありがとうございます。\nこちらからお伺いする日程として、下記の候補はいかがでしょうか。\n\n" + (state.detail || "〈候補日時を入力〉") + "\n\nご都合のよい日時がございましたら、お知らせいただけますと幸いです。いずれもご都合が合わない場合は、改めて候補をご提示いたします。\nお忙しいところ恐れ入りますが、よろしくお願いいたします。",
 check: topicLine + "の件、ご連絡いただきありがとうございます。\n学生側で確認が必要なため、部署内で確認のうえ、改めてご連絡させていただきます。" + (state.detail? "\n" + state.detail + "までにご連絡いたします。": "") + "\nお時間をいただき恐れ入りますが、何卒よろしくお願いいたします。",
+answer: topicLine + "の件、ご連絡いただきありがとうございます。\nご質問いただいた内容につきまして、下記のとおりご回答いたします。\n\n" + (state.detail || "〈回答内容を入力〉") + "\n\nご不明な点がございましたら、お気軽にお知らせください。",
+request: "このたび、" + topicLine + "につきまして、ご相談させていただきたくご連絡いたしました。\n" + (state.detail || "〈お願いしたい内容を入力〉") + "\n学生団体のため至らぬ点もございますが、ご検討いただけますと幸いです。ご不明な点がございましたら、お気軽にお知らせください。",
 apologize: "このたびは、学生側の対応が遅くなり、誠に申し訳ございませんでした。\n" + topicLine + "の件につきまして、" + (state.detail || "〈対応内容を入力〉") + "\n学生団体のため至らぬ点もございますが、今後はこのようなことがないよう、部署内で共有し改善してまいります。\n引き続きご指導いただけますと幸いです。",
 decline: topicLine + "の件、ご連絡いただきありがとうございます。\n学生側で検討いたしましたが、ご希望に添うことが難しく、誠に申し訳ございません。" + (state.detail? "\n代わりとして、" + state.detail + "はいかがでしょうか。": "\n可能な範囲で代替案をご提示できればと考えておりますので、改めてご相談させてください。") + "\n何卒ご理解いただけますと幸いです。",
-attach: topicLine + "の件につきまして、資料を添付してお送りいたします。\n" + (state.detail? "添付：" + state.detail + "\n": "〈添付ファイル名を入力〉\n") + "学生側で作成した資料のため、ご不明な点やご指摘がございましたら、お知らせいただけますと幸いです。\nご確認のほど、よろしくお願いいたします。"
+attach: topicLine + "の件につきまして、資料を添付してお送りいたします。\n学生側で作成した資料のため、ご不明な点やご指摘がございましたら、お知らせいただけますと幸いです。\nご確認のほど、よろしくお願いいたします。"
 };
 
 const topicExtra = {
 money: "\n掲載料は〈金額〉です。お振込先は、契約書・請求書にてご案内いたします。ご不明な点がございましたら、学生側担当までお知らせください。",
 "ad-data": "\nいただいた広告データは学生側で確認し、掲載イメージができましたら、最終確認をお願いする予定です（1週間から10日ほどお時間をいただきます）。修正のご希望がございましたら、お気軽にお知らせください。",
-documents: "\n書類をご確認いただき、ご署名・ご捺印のうえご返送いただけますと幸いです。学生側の記入に不備がございましたら、ご指摘いただけますと助かります。",
+documents: "\n書類の内容にご不明な点がございましたら、お気軽にお知らせください。学生側の記入に不備がございましたら、ご指摘いただけますと助かります。",
 goods: "\n協賛品をお送りいただき、誠にありがとうございます。受け取りましたら、学生側から改めてお礼のご連絡をいたします。",
 "sponsor-decided": "\nご協賛いただけること、学生一同心より感謝申し上げます。今後の手続き（契約書・広告データ・お振込など）につきましては、順にご案内いたします。",
+"sponsor-request": "\n稲友祭の企画内容や協賛の種類につきましては、企画書・協賛資料にてご案内いたします。",
 "send-materials": "\n稲友祭の企画内容や協賛のお願いについてまとめた資料です。ご検討いただけますと幸いです。",
-"thanks-report": "\nおかげさまで、稲友祭を無事に終えることができました。ご協賛いただき、誠にありがとうございました。報告書とパンフレットは、準備ができ次第お送りいたします。"
+"thanks-report": "\nおかげさまで、稲友祭を無事に終えることができました。ご協賛いただき、誠にありがとうございました。報告書とパンフレットは、準備ができ次第お送りいたします。",
+decline: "\nこのたびはご検討いただき、誠にありがとうございました。また機会がございましたら、よろしくお願いいたします。"
 }[state.topic] || "";
+
+const attachmentName = {
+"request-letter": "依頼状",
+proposal: "企画書",
+contract: "契約書・請求書",
+pamphlet: "昨年度パンフレット",
+report: "報告書・写真",
+"other-file": state.attachmentName || "〈添付ファイル名を入力〉"
+}[state.attachment];
+const attachmentLine = attachmentName && state.stance !== "attach"
+? "\nなお、" + attachmentName + "を添付しております。あわせてご確認いただけますと幸いです。"
+: attachmentName && state.stance === "attach"
+? "\n添付：" + attachmentName
+: state.stance === "attach"
+? "\n添付：〈添付ファイル名を入力〉"
+: "";
+
+const nextActionLine = {
+confirm: "\nお手数をおかけいたしますが、内容をご確認いただけますと幸いです。",
+sign: "\nお手数をおかけいたしますが、ご署名・ご捺印のうえ、ご返送いただけますと幸いです。",
+"reply-date": "\nご都合のよい日時がございましたら、ご返信いただけますと幸いです。",
+"send-data": "\nお手数をおかけいたしますが、データをお送りいただけますと幸いです。",
+pay: "\nお手数をおかけいたしますが、お振込手続きをお願いできますと幸いです。",
+wait: "\n学生側で準備が整い次第、改めてご連絡いたしますので、今しばらくお待ちいただけますと幸いです。"
+}[state.nextAction] || "";
+
+const urgencyLine = state.urgency === "soon"
+? "\n恐れ入りますが、可能な範囲でお早めにご対応いただけますと助かります。"
+: state.urgency === "deadline"
+? "\n恐れ入りますが、" + (state.deadline || "〈期限の日付を入力〉") + "までにご対応いただけますと幸いです。期限内のご対応が難しい場合は、学生側担当までご連絡ください。"
+: "";
 
 return to + "\n\n" + intro + "\n\n" +
 (bodyByStance[state.stance] || bodyByStance.accept) + topicExtra +
+attachmentLine + nextActionLine + urgencyLine +
 "\n\n学生団体のため至らぬ点もあるかと存じますが、何卒よろしくお願いいたします。\n\n" + senderRole + "\n〈氏名〉";
 }
 
 
 function startMailWizard() {
-const state = { partner: null, topic: null, stance: null, addressee: "", detail: ""};
+const state = { partner: null, history: "none", topic: null, stance: null,
+nextAction: "none", urgency: "none", attachment: "none",
+addressee: "", detail: "", deadline: "", attachmentName: ""};
 const bubble = addBotMessage(
 '<p class="answer-title">メール返信を作る</p>' +
-"<p>「何を聞かれているか」を選んでいくと、返信文の下書きを組み立てます。相手のメール全文を貼っても大丈夫です。</p>" +
+"<p>質問に順に答えていくと、学生自治会側から返す返信文の下書きを組み立てます。相手のメール全文を貼ると、用件を推測して候補に表示します。</p>" +
 '<p class="privacy-note">対策：本文はこの端末の中だけで処理し、記録・送信・保存はしません。メールアドレス・電話番号・URLは判定前に自動で伏せ、判定後は入力欄から消去します。氏名などの個人名は、念のため伏せて貼るとより安全です。</p>'
 );
 const textarea = document.createElement("textarea");
@@ -711,37 +805,71 @@ bubble.appendChild(actions);
 scrollBottom();
 
 function stepPartner(suggestedTopicId) {
-const b = addBotMessage("<p>まず、相手はどなたですか？</p>");
+const b = wizardStep("1. 返信する相手はどなたですか？",
+"相手によって、冒頭の挨拶・名乗り・締めの丁寧さが変わります。");
 wizardChoices(b, [
-{ id: "company", label: "企業（協賛先）"},
-{ id: "university", label: "大学の先生・職員"},
-{ id: "internal", label: "自治会内"},
+{ id: "company", label: "企業（協賛先・協賛候補）", desc: "協賛部署として名乗る文面になります"},
+{ id: "university", label: "大学の先生・職員", desc: "教学課など、大学関係者への文面になります"},
+{ id: "internal", label: "自治会内（役員・部署メンバー）"},
 { id: "club", label: "クラブ・サークル"},
 { id: "other", label: "その他"}
 ], (choice) => {
 state.partner = choice.id;
+stepHistory(suggestedTopicId);
+});
+}
+function stepHistory(suggestedTopicId) {
+const b = wizardStep("2. 相手とのやり取りの経緯はどれですか？",
+"経緯によって冒頭の挨拶が変わります。迷う場合は「特になし」で問題ありません。");
+wizardChoices(b, MAIL_HISTORIES, (choice) => {
+state.history = choice.id;
 stepTopic(suggestedTopicId);
 });
 }
 function stepTopic(suggestedTopicId) {
-const b = addBotMessage(
-"<p>何を聞かれていますか？（用件に一番近いものを選んでください）</p>" +
-(suggestedTopicId? '<p class="maybe-note">本文からは「推測」の用件が近そうです。</p>': "")
-);
+const b = wizardStep("3. 何についてのメールですか？",
+"用件に一番近いものを選んでください。用件ごとに、本文へ入れる補足の文が変わります。" +
+(suggestedTopicId? "本文からは「推測」の用件が近そうです。": ""));
 wizardChoices(b, MAIL_TOPICS, (choice) => {
 state.topic = choice.id;
 stepStance();
 }, suggestedTopicId);
 }
 function stepStance() {
-const b = addBotMessage("<p>どう返しますか？</p>");
+const b = wizardStep("4. どのように返しますか？",
+"返信の中心になる文面が決まります。各選択肢の下に、本文へ入る内容の説明があります。");
 wizardChoices(b, MAIL_STANCES, (choice) => {
 state.stance = choice.id;
+stepNextAction();
+});
+}
+function stepNextAction() {
+const b = wizardStep("5. 相手に次にお願いしたいことはありますか？",
+"選ぶと、お願いの一文が本文の最後に入ります。お願いがない場合は「特になし」を選んでください。");
+wizardChoices(b, MAIL_NEXT_ACTIONS, (choice) => {
+state.nextAction = choice.id;
+stepUrgency();
+});
+}
+function stepUrgency() {
+const b = wizardStep("6. 期限や急ぎの度合いを伝えますか？",
+"期限を書く場合は、次の入力欄で日付を指定します。急ぎでない場合は「期限は書かない」を選んでください。");
+wizardChoices(b, MAIL_URGENCIES, (choice) => {
+state.urgency = choice.id;
+stepAttachment();
+});
+}
+function stepAttachment() {
+const b = wizardStep("7. ファイルを添付しますか？",
+"選ぶと、添付資料を案内する一文が本文に入ります。添付しない場合は「添付なし」を選んでください。");
+wizardChoices(b, MAIL_ATTACHMENTS, (choice) => {
+state.attachment = choice.id;
 stepDetail();
 });
 }
 function stepDetail() {
-const b = addBotMessage("<p>最後に、入れたい情報があれば入力してください（すべて任意です）。</p>");
+const b = wizardStep("8. 最後に、本文へ入れたい情報を入力してください。",
+"すべて任意です。入力しない項目は、〈〉の目印のまま下書きに入るため、送信前に書き換えてください。");
 const mk = (label, placeholder) => {
 const lab = document.createElement("label");
 lab.className = "wizard-label";
@@ -752,8 +880,20 @@ input.placeholder = placeholder;
 b.append(lab, input);
 return input;
 };
-const addresseeInput = mk("宛名", "例：○○株式会社 ○○様");
-const detailInput = mk("日時候補・期限・添付ファイル名など", "例：8月20日（木）14時〜／8月21日（金）10時〜");
+const addresseeInput = mk("宛名（相手の会社名・氏名）", "例：○○株式会社 ○○様");
+const detailSpec = {
+propose: ["提示する候補日時", "例：8月20日（木）14時〜／8月21日（金）10時〜"],
+check: ["改めて連絡する期限", "例：8月22日（金）17時"],
+answer: ["回答内容", "例：掲載料は1ページ12,000円です"],
+request: ["お願いしたい内容", "例：稲友祭へのご協賛をご検討いただけないでしょうか"],
+apologize: ["対応内容（何をしたか・どうするか）", "例：確認が遅れ、改めて資料をお送りいたします"],
+decline: ["代替案（あれば）", "例：企業名のみの掲載はいかがでしょうか"]
+}[state.stance];
+const detailInput = detailSpec? mk(detailSpec[0], detailSpec[1]): null;
+const deadlineInput = state.urgency === "deadline"
+? mk("相手への期限", "例：8月25日（月）"): null;
+const attachmentInput = state.attachment === "other-file"
+? mk("添付ファイル名", "例：協賛資料.pdf"): null;
 const row = document.createElement("div");
 row.className = "wizard-actions";
 const genBtn = document.createElement("button");
@@ -764,7 +904,9 @@ b.appendChild(row);
 scrollBottom();
 genBtn.addEventListener("click", () => {
 state.addressee = addresseeInput.value.trim();
-state.detail = detailInput.value.trim();
+state.detail = detailInput? detailInput.value.trim(): "";
+state.deadline = deadlineInput? deadlineInput.value.trim(): "";
+state.attachmentName = attachmentInput? attachmentInput.value.trim(): "";
 genBtn.disabled = true;
 showDraft();
 });
