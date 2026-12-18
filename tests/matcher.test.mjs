@@ -90,7 +90,8 @@ const cases = [
   ["協賛品の数量が事前連絡と違う", "goods-quantity-mismatch"],
   ["届いた箱の数が聞いていた数と違う", "goods-quantity-mismatch"],
   ["協賛依頼を取り下げるメールはどう書く？", "sponsor-withdrawal"],
-  ["前日準備が他のプロジェクトと重なったらどうする？", "day-before-prep"]
+  ["前日準備が他のプロジェクトと重なったらどうする？", "day-before-prep"],
+  ["メンバーが連絡ツールに入っていない", "member-tools"]
 ];
 
 let failed = 0;
