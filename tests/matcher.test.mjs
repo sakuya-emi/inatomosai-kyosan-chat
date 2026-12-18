@@ -6,6 +6,11 @@ const matcher = require("../matcher.js");
 
 // [質問, 期待するintent id] 言い回しのゆれ・雑な聞き方を含む
 const cases = [
+  ["大学とつながりのある企業はどう連絡する？", "university-first"],
+  ["メールで依頼するときは何を送る？", "mail-request-set"],
+  ["広告なし協賛でもいい？", "no-ad-sponsor"],
+  ["名刺が見つからない", "contact-handover"],
+  ["開催1か月前は何を確認する？", "progress-check"],
   ["大学に近い企業の方がいいのかな？", "company-distance"],
   ["協賛企業の選び方は？", "find-companies"],
   ["企業に何渡したら良い？", "visit-items"],
