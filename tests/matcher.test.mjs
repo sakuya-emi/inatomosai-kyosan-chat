@@ -6,6 +6,19 @@ const matcher = require("../matcher.js");
 
 // [質問, 期待するintent id] 言い回しのゆれ・雑な聞き方を含む
 const cases = [
+  ["自治会って何する団体？", "jichikai-purpose"],
+  ["選挙いつあるの", "election"],
+  ["会費いくら払ってる？", "jichikai-budget"],
+  ["総会って何するの", "soukai"],
+  ["備品借りたいんだけど", "equipment"],
+  ["春部署って何やるの", "spring-dept"],
+  ["内閣って何？", "cabinet"],
+  ["領収書どうすればいい", "accounting-rules"],
+  ["稲友祭の部署って何がある", "inatomosai-depts"],
+  ["自治会入りたい", "join-jichikai"],
+  ["役員って何人いるの", "officers"],
+  ["年間行事教えて", "annual-events"],
+  ["会則どこで見れる", "jichikai-handover"],
   ["協賛部署の仕事って何するの？", "duties"],
   ["年間スケジュール教えて", "schedule"],
   ["一年の流れは", "schedule"],
