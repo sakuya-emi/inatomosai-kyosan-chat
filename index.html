@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>稲友祭 協賛部署マニュアルチャット</title>
+<meta name="description" content="稲友祭・協賛部署の仕事について、引き継ぎ資料をもとに答えるチャットボット。自治会・協賛部署メンバー向け。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M24 42 V18" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M24 18 C18 16 14 11 13 4 C20 6 24 11 24 18Z" fill="currentColor" opacity=".85"/>
+        <path d="M24 18 C30 16 34 11 35 4 C28 6 24 11 24 18Z" fill="currentColor"/>
+        <path d="M24 27 C18 25 14 20 13 13 C20 15 24 20 24 27Z" fill="currentColor" opacity=".55"/>
+        <path d="M24 27 C30 25 34 20 35 13 C28 15 24 20 24 27Z" fill="currentColor" opacity=".7"/>
+      </svg>
+      <div>
+        <p class="brand-title">協賛部署<br>マニュアルチャット</p>
+        <p class="brand-sub">稲友祭・学生自治会</p>
+      </div>
+    </div>
+
+    <label class="search-label" for="qa-search">Q&amp;Aを照会する</label>
+    <input id="qa-search" type="search" placeholder="例：掲載料、訪問、催促" autocomplete="off">
+    <div class="cat-row" id="cat-row" role="group" aria-label="カテゴリ"></div>
+    <ul class="qa-list" id="qa-list"></ul>
+    <p class="sidebar-note">答えの元は引き継ぎ資料の要約です。食い違う場合はTeamsの原本を優先してください。</p>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menu-btn" aria-label="Q&A一覧を開く">☰ 一覧</button>
+      <p class="topbar-title">協賛部署マニュアルチャット</p>
+      <button class="consent-btn" id="consent-btn" type="button">記録：未設定</button>
+    </header>
+
+    <div class="chat" id="chat" aria-live="polite"></div>
+
+    <form class="composer" id="composer">
+      <label class="sr-only" for="question">質問</label>
+      <textarea id="question" rows="1" placeholder="質問を入力（例：パンフの広告データ来てない、催促どうする？）"></textarea>
+      <button class="send-btn" type="submit">送信</button>
+    </form>
+    <p class="composer-note">氏名・電話番号・メールアドレスなどの個人情報は入力しないでください。</p>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="consent-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="consent-title">
+    <h2 id="consent-title">データ収集への同意</h2>
+    <p>このチャットの改善のため、同意した場合だけ次の内容をGoogleフォームへ送信します。</p>
+    <ul>
+      <li>質問文と、返した回答のタイトル</li>
+      <li>「答えが違う」から送るフィードバック内容</li>
+    </ul>
+    <p>同意しない場合、送信は一切行われません。あとから画面右上のボタンでいつでも変更できます。質問文にメールアドレスや電話番号らしきものが含まれる場合は、同意していても送信しません。</p>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="consent-no">同意しない</button>
+      <button type="button" class="btn-primary" id="consent-yes">同意する</button>
+    </div>
+  </div>
+</div>
+
+<!-- Googleフォームへの送信先（画面には表示されない） -->
+<iframe name="kyosan-form-sink" title="送信" hidden></iframe>
+
+<script src="config.js"></script>
+<script src="data.js"></script>
+<!-- 内部情報データ（あれば読み込む。公開リポジトリには含まれない） -->
+<script src="data.local.js" onerror="void 0"></script>
+<script src="matcher.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

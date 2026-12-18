@@ -1,0 +1,74 @@
+// 人工無能マッチャーのテスト: node tests/matcher.test.mjs
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { KYOSAN_INTENTS } = require("../data.js");
+const matcher = require("../matcher.js");
+
+// [質問, 期待するintent id] 言い回しのゆれ・雑な聞き方を含む
+const cases = [
+  ["協賛部署の仕事って何するの？", "duties"],
+  ["年間スケジュール教えて", "schedule"],
+  ["一年の流れは", "schedule"],
+  ["最初に何すればいい", "first-steps"],
+  ["資料どこにある", "where-materials"],
+  ["引き継ぎ資料の場所", "where-materials"],
+  ["メール送るときBCC誰", "mail-manual"],
+  ["電話のかけ方", "phone-manual"],
+  ["協賛企業どう探す", "find-companies"],
+  ["NGの会社どこで見る", "ng-companies"],
+  ["アポどう取る", "appointment"],
+  ["訪問なに持ってく", "visit-items"],
+  ["持ち物リスト", "visit-items"],
+  ["遅刻しそう", "visit-cancel"],
+  ["掲載料いくら？", "rates"],
+  ["1ページ何円", "rates"],
+  ["振込先まちがえたかも", "bank-transfer"],
+  ["口座番号どこで確認", "bank-transfer"],
+  ["契約書どうする", "contract"],
+  ["領収書の発行", "invoice-receipt"],
+  ["依頼状チェックポイント", "request-letter"],
+  ["現金と物品の協賛の違い", "cash-vs-goods"],
+  ["パンフの広告データ来てないんだけど催促どうする", "ad-data-late"],
+  ["広告データ確認は何日くらい", "ad-check-period"],
+  ["企業名の表記確認", "company-name"],
+  ["協賛ボードいつ作る", "sponsor-board"],
+  ["協賛品届いたらどうする", "goods-management"],
+  ["協賛品を景品に使っていい？", "goods-use"],
+  ["当日の仕事は", "festival-day"],
+  ["お礼状いつ送る", "thank-you"],
+  ["報告書の作り方", "report"],
+  ["企業一覧の数が資料で違う", "list-mismatch"],
+  ["企業から返事がない", "no-reply"],
+  ["協賛断られた", "rejected"],
+  ["車必要？", "car"],
+  ["困ったら誰に聞く", "who-to-ask"],
+  ["データ収集の同意って何", "consent"],
+  ["答えが違ったらどうする", "how-to-use"],
+  ["こんにちは", "greeting"],
+  ["ありがとう", "thanks"],
+  // ひらがな・誤字気味
+  ["けいさいりょう いくら", "rates"],
+  ["きょうさんぼーど", "sponsor-board"],
+  ["ほうもんのもちもの", "visit-items"]
+];
+
+let failed = 0;
+for (const [q, expected] of cases) {
+  const r = matcher.match(q, KYOSAN_INTENTS, {});
+  const got = r.intent ? r.intent.id : "(なし)";
+  const ok = got === expected && r.level !== "fallback";
+  if (!ok) {
+    failed++;
+    console.log(`FAIL: 「${q}」 expected=${expected} got=${got} level=${r.level} score=${r.score.toFixed(2)}`);
+  }
+}
+
+// 答えられない質問は fallback になること
+const fb = matcher.match("明日の天気は？", KYOSAN_INTENTS, {});
+if (fb.level !== "fallback") {
+  failed++;
+  console.log(`FAIL: 天気の質問が fallback にならない level=${fb.level} intent=${fb.intent?.id}`);
+}
+
+console.log(`${cases.length + 1 - failed}/${cases.length + 1} passed`);
+process.exit(failed ? 1 : 0);
