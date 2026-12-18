@@ -91,7 +91,17 @@ const cases = [
   ["届いた箱の数が聞いていた数と違う", "goods-quantity-mismatch"],
   ["協賛依頼を取り下げるメールはどう書く？", "sponsor-withdrawal"],
   ["前日準備が他のプロジェクトと重なったらどうする？", "day-before-prep"],
-  ["メンバーが連絡ツールに入っていない", "member-tools"]
+  ["メンバーが連絡ツールに入っていない", "member-tools"],
+  ["協賛部署の全体の流れは？", "workflow-steps"],
+  ["手順を教えて", "workflow-steps"],
+  ["協賛先候補はどう提出する？", "candidate-submission"],
+  ["電話マニュアルの文例は？", "phone-script"],
+  ["企業に電話で何て言えばいい？", "phone-script"],
+  ["メール文面と署名テンプレートは？", "mail-template"],
+  ["署名はどう書く？", "mail-template"],
+  ["完成した広告データはどこに入れる？", "ad-upload"],
+  ["協賛掲示は何を作る？", "sponsor-display"],
+  ["プラカードって何？", "sponsor-display"]
 ];
 
 let failed = 0;
