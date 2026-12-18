@@ -23,42 +23,103 @@
     { id: "all", label: "指定なし", cats: null, ids: null },
     { id: "jichikai", label: "自治会全体",
       cats: ["自治会全体", "役員・選挙", "会議", "自治会のお金", "連絡・メール", "備品・情報機器"], ids: [] },
-    { id: "spring", label: "春部署・新入生", cats: [],
-      ids: ["spring-dept", "club-support", "annual-events", "join-jichikai", "sns-contact", "jichikai-purpose"] },
+    { id: "spring", label: "春部署", cats: [],
+      ids: ["spring-dept", "club-support", "annual-events", "join-jichikai", "sns-contact", "jichikai-purpose"],
+      children: [
+        { id: "spring-all", label: "春部署全体", cats: [], ids: ["spring-dept", "club-support", "annual-events", "join-jichikai"] },
+        { id: "spring-ot", label: "O.T.遊撃", cats: [], ids: ["spring-dept", "jichikai-purpose"] },
+        { id: "spring-club", label: "クラブ・サークル紹介", cats: [], ids: ["spring-dept", "club-support"] },
+        { id: "spring-exchange", label: "交流会", cats: [], ids: ["spring-dept", "annual-events"] }
+      ] },
     { id: "sports", label: "体育大会", cats: [],
-      ids: ["sports-day-depts", "annual-events", "equipment", "accounting-rules", "executive-meeting", "who-to-ask"] },
+      ids: ["sports-day-depts", "annual-events", "equipment", "accounting-rules", "executive-meeting", "who-to-ask"],
+      children: ["本部", "審判", "景品", "広報", "音響", "装飾"].map((name) => ({
+        id: "sports-" + name, label: name + "部署", cats: [],
+        ids: ["sports-day-depts", "org-structure", "equipment", "who-to-ask"]
+      })) },
     { id: "inatomosai", label: "稲友祭", cats: ["全体像", "当日・終了後"],
-      ids: ["inatomosai-depts", "duties", "schedule", "rates", "festival-day", "thank-you"] },
+      ids: ["inatomosai-depts", "org-structure", "duties", "schedule", "rates", "festival-day", "thank-you"],
+      children: [
+        { id: "ina-kyosan", label: "協賛部署",
+          cats: ["全体像", "資料・テンプレート", "企業への依頼", "お金・書類", "パンフレット広告", "協賛品", "当日・終了後", "困ったとき"], ids: [] },
+        ...["タレント", "運営", "広報", "装飾"].map((name) => ({
+          id: "ina-" + name, label: name + "部署", cats: [],
+          ids: ["inatomosai-depts", "org-structure", "festival-day", "who-to-ask"]
+        })),
+        { id: "ina-stage", label: "ステージ企画（＆音響）", cats: [],
+          ids: ["inatomosai-depts", "org-structure", "festival-day", "equipment"] }
+      ] },
     { id: "kyosan", label: "協賛部署",
       cats: ["全体像", "資料・テンプレート", "企業への依頼", "お金・書類", "パンフレット広告", "協賛品", "当日・終了後", "困ったとき"], ids: [] }
   ];
   let currentScope = SCOPES[0];
+  let currentScopeParent = SCOPES[0];
   try {
-    const saved = localStorage.getItem("kyosan-scope");
-    const found = SCOPES.find((s) => s.id === saved);
-    if (found) currentScope = found;
+    const saved = localStorage.getItem("kyosan-scope") || "";
+    const [parentId, childId] = saved.split("/");
+    const parent = SCOPES.find((s) => s.id === parentId);
+    if (parent) {
+      currentScopeParent = parent;
+      currentScope = (parent.children || []).find((c) => c.id === childId) || parent;
+    }
   } catch (e) { /* localStorageが使えない環境では指定なし */ }
 
   (function renderScopes() {
     const wrap = document.getElementById("scope-chips");
+    const subRow = document.getElementById("scope-sub-row");
+    const subWrap = document.getElementById("scope-sub-chips");
     if (!wrap) return;
+
+    function markActive(container, activeBtn) {
+      container.querySelectorAll("button").forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-pressed", "false");
+      });
+      if (activeBtn) {
+        activeBtn.classList.add("active");
+        activeBtn.setAttribute("aria-pressed", "true");
+      }
+    }
+
+    function renderChildren(scope) {
+      subWrap.innerHTML = "";
+      if (!scope.children || !scope.children.length) {
+        subRow.hidden = true;
+        return;
+      }
+      subRow.hidden = false;
+      scope.children.forEach((child, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = child.label;
+        btn.addEventListener("click", () => {
+          currentScope = child;
+          markActive(subWrap, btn);
+          try { localStorage.setItem("kyosan-scope", scope.id + "/" + child.id); } catch (e) {}
+        });
+        subWrap.appendChild(btn);
+        if (currentScope.id === child.id) markActive(subWrap, btn);
+      });
+    }
+
     SCOPES.forEach((scope) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.textContent = scope.label;
-      btn.className = scope.id === currentScope.id ? "active" : "";
-      btn.setAttribute("aria-pressed", scope.id === currentScope.id ? "true" : "false");
       btn.addEventListener("click", () => {
         currentScope = scope;
-        wrap.querySelectorAll("button").forEach((b) => {
-          b.classList.remove("active");
-          b.setAttribute("aria-pressed", "false");
-        });
-        btn.classList.add("active");
-        btn.setAttribute("aria-pressed", "true");
+        markActive(wrap, btn);
+        renderChildren(scope);
         try { localStorage.setItem("kyosan-scope", scope.id); } catch (e) {}
       });
       wrap.appendChild(btn);
+      if (scope.id === currentScopeParent.id) {
+        markActive(wrap, btn);
+        renderChildren(scope);
+        requestAnimationFrame(() => {
+          wrap.scrollLeft = Math.max(0, btn.offsetLeft - wrap.offsetLeft - 8);
+        });
+      }
     });
   })();
 

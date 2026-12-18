@@ -295,3 +295,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   .scope-chips button { transition: none; }
   .scope-chips button.active { transform: none; }
 }
+
+.scope-sub-row { padding-top: 4px; animation: popular-in .28s cubic-bezier(.65,.05,.25,1); }
+.scope-sub-row[hidden] { display: none; }
+.scope-sub-row .scope-chips button { font-size: 12px; padding: 4px 10px; }
+.scope-sub-row .scope-chips button.active { background: var(--orange); border-color: var(--orange); box-shadow: 0 2px 8px rgba(236,108,31,.25); }
