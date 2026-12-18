@@ -6,6 +6,11 @@ const matcher = require("../matcher.js");
 
 // [質問, 期待するintent id] 言い回しのゆれ・雑な聞き方を含む
 const cases = [
+  ["依頼状を郵送するときは何を送る？", "mailing-request"],
+  ["協賛金の受け取り日が決まったらどうする？", "receive-money-visit"],
+  ["紹介された企業を追加してもいい？", "add-company"],
+  ["掲載のお礼に決まった定型文はある？", "thank-you-message"],
+  ["パンフレットに広告が見当たらない", "ad-not-found"],
   ["大学とつながりのある企業はどう連絡する？", "university-first"],
   ["メールで依頼するときは何を送る？", "mail-request-set"],
   ["広告なし協賛でもいい？", "no-ad-sponsor"],
