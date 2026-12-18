@@ -83,5 +83,25 @@ if (fb.level !== "fallback") {
   console.log(`FAIL: 天気の質問が fallback にならない level=${fb.level} intent=${fb.intent?.id}`);
 }
 
-console.log(`${cases.length + 1 - failed}/${cases.length + 1} passed`);
+// 範囲指定（行事・部署）で同じ質問でも回答が切り替わること
+const scopeCases = [
+  ["領収書どうすればいい", { cats: ["お金・書類"], ids: [] }, "invoice-receipt"],
+  ["領収書どうすればいい", { cats: ["自治会のお金"], ids: [] }, "accounting-rules"]
+];
+for (const [q, scope, expected] of scopeCases) {
+  const r = matcher.match(q, KYOSAN_INTENTS, { scope });
+  const got = r.intent ? r.intent.id : "(なし)";
+  if (got !== expected) {
+    failed++;
+    console.log(`FAIL(scope): 「${q}」 expected=${expected} got=${got}`);
+  }
+}
+// 範囲指定しても無関係な質問は fallback のまま
+const fb2 = matcher.match("今日の天気は", KYOSAN_INTENTS, { scope: { cats: ["当日・終了後"], ids: [] } });
+if (fb2.level !== "fallback") {
+  failed++;
+  console.log(`FAIL(scope): 天気の質問が fallback にならない level=${fb2.level}`);
+}
+
+console.log(`${cases.length + 1 + scopeCases.length + 1 - failed}/${cases.length + 1 + scopeCases.length + 1} passed`);
 process.exit(failed ? 1 : 0);

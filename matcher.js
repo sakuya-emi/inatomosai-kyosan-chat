@@ -124,6 +124,14 @@ if (context && context.lastCat === intent.cat &&
 /それ|その|じゃあ|では|いつまで|期限|もっと/.test(query)) {
 score += 1.2;
 }
+// 範囲指定（行事・部署）: 範囲内の回答を優遇し、範囲外を少し下げる。
+// ただし無関係な質問に範囲内の回答を無理に当てないよう、素点がある場合だけ。
+if (context && context.scope && score >= 3) {
+const inScope =
+(context.scope.cats && context.scope.cats.includes(intent.cat)) ||
+(context.scope.ids && context.scope.ids.includes(intent.id));
+score += inScope ? 2.4 : -0.8;
+}
 return score;
 }
 

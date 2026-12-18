@@ -270,3 +270,28 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   .popular-tabs button { transition: none; }
   .popular-list.switching { animation: none; }
 }
+
+.scope-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 16px 0; background: #fff;
+}
+.scope-label { flex: none; font-size: 12px; font-weight: 700; color: var(--muted); }
+.scope-chips {
+  display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.scope-chips::-webkit-scrollbar { display: none; }
+.scope-chips button {
+  flex: none; border: 1px solid var(--line); background: #fff; color: var(--muted);
+  border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 700;
+  transition: color .18s ease, border-color .18s ease, background .18s ease, transform .18s ease;
+}
+.scope-chips button:hover { border-color: var(--orange); color: var(--ink); }
+.scope-chips button.active {
+  background: var(--magenta); border-color: var(--magenta); color: #fff;
+  transform: translateY(-1px); box-shadow: 0 2px 8px rgba(228,0,110,.25);
+}
+@media (prefers-reduced-motion: reduce) {
+  .scope-chips button { transition: none; }
+  .scope-chips button.active { transform: none; }
+}

@@ -18,6 +18,50 @@
 
   let lastCat = null;
 
+  /* 質問の範囲（行事・部署）。指定するとその範囲の回答を優先する。任意。 */
+  const SCOPES = [
+    { id: "all", label: "指定なし", cats: null, ids: null },
+    { id: "jichikai", label: "自治会全体",
+      cats: ["自治会全体", "役員・選挙", "会議", "自治会のお金", "連絡・メール", "備品・情報機器"], ids: [] },
+    { id: "spring", label: "春部署・新入生", cats: [],
+      ids: ["spring-dept", "club-support", "annual-events", "join-jichikai", "sns-contact", "jichikai-purpose"] },
+    { id: "sports", label: "体育大会", cats: [],
+      ids: ["sports-day-depts", "annual-events", "equipment", "accounting-rules", "executive-meeting", "who-to-ask"] },
+    { id: "inatomosai", label: "稲友祭", cats: ["全体像", "当日・終了後"],
+      ids: ["inatomosai-depts", "duties", "schedule", "rates", "festival-day", "thank-you"] },
+    { id: "kyosan", label: "協賛部署",
+      cats: ["全体像", "資料・テンプレート", "企業への依頼", "お金・書類", "パンフレット広告", "協賛品", "当日・終了後", "困ったとき"], ids: [] }
+  ];
+  let currentScope = SCOPES[0];
+  try {
+    const saved = localStorage.getItem("kyosan-scope");
+    const found = SCOPES.find((s) => s.id === saved);
+    if (found) currentScope = found;
+  } catch (e) { /* localStorageが使えない環境では指定なし */ }
+
+  (function renderScopes() {
+    const wrap = document.getElementById("scope-chips");
+    if (!wrap) return;
+    SCOPES.forEach((scope) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = scope.label;
+      btn.className = scope.id === currentScope.id ? "active" : "";
+      btn.setAttribute("aria-pressed", scope.id === currentScope.id ? "true" : "false");
+      btn.addEventListener("click", () => {
+        currentScope = scope;
+        wrap.querySelectorAll("button").forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-pressed", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-pressed", "true");
+        try { localStorage.setItem("kyosan-scope", scope.id); } catch (e) {}
+      });
+      wrap.appendChild(btn);
+    });
+  })();
+
   /* ---------- 同意 ---------- */
   const CONSENT_KEY = "kyosan-chat-consent";
   function getConsent() {
@@ -238,7 +282,12 @@
   }
 
   function answerQuestion(question) {
-    const result = matcher.match(question, intents, { lastCat });
+    const result = matcher.match(question, intents, {
+      lastCat,
+      scope: currentScope.cats || currentScope.ids
+        ? { cats: currentScope.cats || [], ids: currentScope.ids || [] }
+        : null
+    });
     const privateHit = looksPrivate(question);
 
     if (result.level === "answer" || result.level === "maybe") {

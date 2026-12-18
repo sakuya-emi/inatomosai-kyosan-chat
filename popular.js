@@ -25,9 +25,19 @@ window.KYOSAN_POPULAR = {
       ids: ["rates", "ad-data-late", "visit-items", "schedule", "where-materials", "duties"]
     },
     {
-      id: "events",
-      label: "行事・部署",
-      ids: ["annual-events", "spring-dept", "sports-day-depts", "inatomosai-depts", "cabinet", "join-jichikai"]
+      id: "spring",
+      label: "春部署",
+      ids: ["spring-dept", "club-support", "annual-events", "join-jichikai", "sns-contact", "jichikai-purpose"]
+    },
+    {
+      id: "sports",
+      label: "体育大会",
+      ids: ["sports-day-depts", "annual-events", "equipment", "accounting-rules", "executive-meeting", "who-to-ask"]
+    },
+    {
+      id: "inatomosai",
+      label: "稲友祭",
+      ids: ["inatomosai-depts", "duties", "schedule", "rates", "festival-day", "thank-you"]
     }
   ]
 };
