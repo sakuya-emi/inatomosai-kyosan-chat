@@ -101,7 +101,17 @@ const cases = [
   ["署名はどう書く？", "mail-template"],
   ["完成した広告データはどこに入れる？", "ad-upload"],
   ["協賛掲示は何を作る？", "sponsor-display"],
-  ["プラカードって何？", "sponsor-display"]
+  ["プラカードって何？", "sponsor-display"],
+  ["企業候補はどう登録する？", "candidate-registration"],
+  ["候補が重複しないようにするには？", "candidate-registration"],
+  ["協賛依頼はどの順序で進める？", "proposal-document"],
+  ["趣意書には何を書く？", "proposal-document"],
+  ["進捗報告はどうする？", "progress-report"],
+  ["連絡が滞っている企業はどうする？", "progress-report"],
+  ["鍵報告はどうする？", "key-report"],
+  ["自治棟を開けたら連絡する？", "key-report"],
+  ["部署長同士の連絡はどこでする？", "communication-rules"],
+  ["遅刻・欠席は誰に連絡する？", "communication-rules"]
 ];
 
 let failed = 0;
