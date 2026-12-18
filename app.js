@@ -332,6 +332,11 @@
     const question = String(rawQuestion || "").trim();
     if (!question) return;
     const userEl = addUserMessage(question);
+    if (question === "メール返信を作る") {
+      requestAnimationFrame(() => scrollToMessage(userEl));
+      setTimeout(startMailWizard, reducedMotion ? 0 : 350);
+      return;
+    }
     // 自分の質問が画面の一番上に移るまでアニメーションでスクロールし、
     // 回答はその下に出す（画面が切り替わったことが分かるように）
     requestAnimationFrame(() => scrollToMessage(userEl));
@@ -567,10 +572,252 @@
     if (ev.key === "Escape") setMobileSidebar(false);
   });
 
+/* ---------- メール返信ウィザード ----------
+メール全文の理解はせず、「何を聞かれているか」を選択してもらい、
+テンプレートで返信文を組み立てる。貼り付けた本文は記録・送信しない。 */
+const MAIL_TOPICS = [
+{ id: "schedule", label: "日程調整・アポ", kw: ["日程", "候補", "訪問", "アポ", "打ち合わせ", "お伺い", "何時", "ご都合"]},
+{ id: "sponsor-decided", label: "協賛決定の連絡", kw: ["実施決定", "協賛いたします", "協賛させて", "決定いたしました"]},
+{ id: "money", label: "金額・掲載料・振込先", kw: ["金額", "掲載料", "料金", "費用", "振込", "振込先", "お支払い", "いくら", "口座"]},
+{ id: "ad-data", label: "広告データ・表記確認", kw: ["広告", "データ", "原稿", "入稿", "デザイン", "ロゴ", "表記", "枠なし", "広告枠", "パンフレット", "掲載"]},
+{ id: "documents", label: "契約書・請求書・領収書", kw: ["契約書", "請求書", "領収書", "依頼状", "書類", "押印", "署名"]},
+{ id: "goods", label: "協賛品の発送・受け取り", kw: ["協賛品", "物品", "景品", "受け取り", "受取", "発送", "配送", "納品"]},
+{ id: "send-materials", label: "企画書・資料の送付依頼", kw: ["資料", "送って", "お送り", "添付", "企画書", "協賛資料"]},
+{ id: "thanks-report", label: "お礼・報告", kw: ["お礼", "ありがとう", "報告書", "終了", "無事"]},
+{ id: "decline", label: "お断り・辞退の連絡", kw: ["辞退", "見送", "難しい", "お断り", "今回は"]},
+{ id: "other", label: "その他・確認事項", kw: []}
+];
+const MAIL_STANCES = [
+{ id: "accept", label: "承諾する"},
+{ id: "propose", label: "日時候補を提示する"},
+{ id: "check", label: "確認してから返答する"},
+{ id: "apologize", label: "お詫びする"},
+{ id: "decline", label: "丁重にお断りする"},
+{ id: "attach", label: "資料を添付して送る"}
+];
+
+function wizardChoices(bubble, choices, onPick, suggestedId) {
+const row = document.createElement("div");
+row.className = "wizard-choices";
+choices.forEach((choice) => {
+const btn = document.createElement("button");
+btn.type = "button";
+btn.textContent = choice.label + (choice.id === suggestedId? "（推測）": "");
+if (choice.id === suggestedId) btn.className = "suggested";
+btn.addEventListener("click", () => {
+row.querySelectorAll("button").forEach((b) => { b.disabled = true;});
+btn.disabled = false;
+const userEl = addUserMessage(choice.label);
+requestAnimationFrame(() => scrollToMessage(userEl));
+onPick(choice);
+});
+row.appendChild(btn);
+});
+bubble.appendChild(row);
+return row;
+}
+
+function maskPrivateInfo(text) {
+let count = 0;
+const masked = String(text || "")
+.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, () => { count++; return "〈メールアドレス〉"; })
+.replace(/0\d{1,4}[- ]\d{1,4}[- ]\d{3,4}/g, () => { count++; return "〈電話番号〉"; })
+.replace(/https?:\/\/[^\s]+/g, () => { count++; return "〈URL〉"; });
+return { masked, count };
+}
+
+function classifyMailTopic(text) {
+let best = null;
+let bestScore = 0;
+for (const topic of MAIL_TOPICS) {
+let score = 0;
+for (const kw of topic.kw) if (text.includes(kw)) score++;
+if (score > bestScore) { bestScore = score; best = topic;}
+}
+return bestScore > 0? best.id: null;
+}
+
+function buildMailDraft(state) {
+const to = state.addressee || "〈宛名〉様";
+const senderRole = state.partner === "company"
+? "名古屋文理大学 学生自治会 稲友祭協賛部署"
+: "名古屋文理大学 学生自治会";
+const topicLine = {
+schedule: "日程の件",
+money: "金額の件",
+"sponsor-decided": "ご協賛の件",
+"ad-data": "広告データの件",
+documents: "書類の件",
+goods: "協賛品の件",
+"send-materials": "資料の件",
+"thanks-report": "お礼とご報告",
+decline: "ご連絡の件",
+other: "ご連絡の件"
+}[state.topic] || "ご連絡の件";
+
+const bodyByStance = {
+accept: "ご連絡いただきありがとうございます。\n" + topicLine + "につきまして、ご提示いただいた内容で承知いたしました。\n引き続きよろしくお願いいたします。",
+propose: "ご連絡いただきありがとうございます。\n" + topicLine + "につきまして、下記の日程でいかがでしょうか。\n\n" + (state.detail || "〈候補日時を入力〉") + "\n\nご都合のよい日時をお知らせいただけますと幸いです。いずれも難しい場合は、改めて候補をお送りいたします。",
+check: "ご連絡いただきありがとうございます。\n" + topicLine + "につきまして、確認のうえ改めてご連絡いたします。" + (state.detail? "\n" + state.detail + "までにご連絡いたします。": "") + "\nお時間をいただき恐れ入りますが、よろしくお願いいたします。",
+apologize: "ご連絡いただきありがとうございます。\nこのたびは、こちらの対応が遅くなり誠に申し訳ございませんでした。\n" + topicLine + "につきまして、" + (state.detail || "〈対応内容を入力〉") + "\n今後はこのようなことがないよう努めてまいります。引き続きよろしくお願いいたします。",
+decline: "ご連絡いただきありがとうございます。\n" + topicLine + "につきまして、検討いたしましたが、今回は見送らせていただくこととなりました。\nせっかくのお話にもかかわらず申し訳ございません。また機会がございましたら、よろしくお願いいたします。",
+attach: "ご連絡いただきありがとうございます。\n" + topicLine + "につきまして、資料を添付してお送りいたします。\n" + (state.detail? "添付：" + state.detail + "\n": "〈添付ファイル名を入力〉\n") + "ご確認のほど、よろしくお願いいたします。"
+};
+
+const topicExtra = {
+money: "\nなお、金額は〈金額〉となります。お振込先などの詳細は、別途ご案内いたします。",
+"ad-data": "\n広告データは、確認後1週間から10日ほどで最終確認をお願いする予定です。",
+documents: "\n書類の内容にご不明な点がございましたら、お気軽にお知らせください。",
+goods: "\n受け取り日時が決まりましたら、改めてご連絡いたします。",
+"sponsor-decided": "\nご協賛いただけること、心より感謝申し上げます。今後の手続きにつきましては、改めてご案内いたします。"
+}[state.topic] || "";
+
+return to + "\n\nお世話になっております。\n" + senderRole + "の〈氏名〉です。\n\n" +
+(bodyByStance[state.stance] || bodyByStance.accept) + topicExtra +
+"\n\n何卒よろしくお願いいたします。\n\n" + senderRole + "\n〈氏名〉";
+}
+
+function startMailWizard() {
+const state = { partner: null, topic: null, stance: null, addressee: "", detail: ""};
+const bubble = addBotMessage(
+'<p class="answer-title">メール返信を作る</p>' +
+"<p>「何を聞かれているか」を選んでいくと、返信文の下書きを組み立てます。相手のメール全文を貼っても大丈夫です。</p>" +
+'<p class="privacy-note">対策：本文はこの端末の中だけで処理し、記録・送信・保存はしません。メールアドレス・電話番号・URLは判定前に自動で伏せ、判定後は入力欄から消去します。氏名などの個人名は、念のため伏せて貼るとより安全です。</p>'
+);
+const textarea = document.createElement("textarea");
+textarea.className = "wizard-textarea";
+textarea.placeholder = "相手のメール本文を貼り付け（任意）";
+bubble.appendChild(textarea);
+const actions = document.createElement("div");
+actions.className = "wizard-actions";
+const analyzeBtn = document.createElement("button");
+analyzeBtn.type = "button";
+analyzeBtn.textContent = "本文から用件を推測して進む";
+const skipBtn = document.createElement("button");
+skipBtn.type = "button";
+skipBtn.className = "secondary";
+skipBtn.textContent = "貼らずに選ぶ";
+actions.append(analyzeBtn, skipBtn);
+bubble.appendChild(actions);
+scrollBottom();
+
+function stepPartner(suggestedTopicId) {
+const b = addBotMessage("<p>まず、相手はどなたですか？</p>");
+wizardChoices(b, [
+{ id: "company", label: "企業（協賛先）"},
+{ id: "university", label: "大学の先生・職員"},
+{ id: "internal", label: "自治会内"},
+{ id: "club", label: "クラブ・サークル"},
+{ id: "other", label: "その他"}
+], (choice) => {
+state.partner = choice.id;
+stepTopic(suggestedTopicId);
+});
+}
+function stepTopic(suggestedTopicId) {
+const b = addBotMessage(
+"<p>何を聞かれていますか？（用件に一番近いものを選んでください）</p>" +
+(suggestedTopicId? '<p class="maybe-note">本文からは「推測」の用件が近そうです。</p>': "")
+);
+wizardChoices(b, MAIL_TOPICS, (choice) => {
+state.topic = choice.id;
+stepStance();
+}, suggestedTopicId);
+}
+function stepStance() {
+const b = addBotMessage("<p>どう返しますか？</p>");
+wizardChoices(b, MAIL_STANCES, (choice) => {
+state.stance = choice.id;
+stepDetail();
+});
+}
+function stepDetail() {
+const b = addBotMessage("<p>最後に、入れたい情報があれば入力してください（すべて任意です）。</p>");
+const mk = (label, placeholder) => {
+const lab = document.createElement("label");
+lab.className = "wizard-label";
+lab.textContent = label;
+const input = document.createElement("input");
+input.className = "wizard-input";
+input.placeholder = placeholder;
+b.append(lab, input);
+return input;
+};
+const addresseeInput = mk("宛名", "例：○○株式会社 ○○様");
+const detailInput = mk("日時候補・期限・添付ファイル名など", "例：8月20日（木）14時〜／8月21日（金）10時〜");
+const row = document.createElement("div");
+row.className = "wizard-actions";
+const genBtn = document.createElement("button");
+genBtn.type = "button";
+genBtn.textContent = "返信文を作る";
+row.appendChild(genBtn);
+b.appendChild(row);
+scrollBottom();
+genBtn.addEventListener("click", () => {
+state.addressee = addresseeInput.value.trim();
+state.detail = detailInput.value.trim();
+genBtn.disabled = true;
+showDraft();
+});
+}
+function showDraft() {
+const draft = buildMailDraft(state);
+const b = addBotMessage(
+'<p class="answer-title">返信文の下書き</p>' +
+"<p>〈〉の部分を埋めて、宛名・日時・金額を必ず確認してから送ってください。</p>"
+);
+const pre = document.createElement("div");
+pre.className = "mail-draft";
+pre.textContent = draft;
+b.appendChild(pre);
+const row = document.createElement("div");
+row.className = "wizard-actions";
+const copyBtn = document.createElement("button");
+copyBtn.type = "button";
+copyBtn.textContent = "コピーする";
+copyBtn.addEventListener("click", async () => {
+try {
+await navigator.clipboard.writeText(draft);
+copyBtn.textContent = "コピーしました";
+} catch (e) {
+copyBtn.textContent = "コピーできませんでした（長押しで選択してください）";
+}
+});
+const againBtn = document.createElement("button");
+againBtn.type = "button";
+againBtn.className = "secondary";
+againBtn.textContent = "最初から作り直す";
+againBtn.addEventListener("click", startMailWizard);
+row.append(copyBtn, againBtn);
+b.appendChild(row);
+scrollBottom();
+}
+
+analyzeBtn.addEventListener("click", () => {
+const raw = textarea.value.trim();
+analyzeBtn.disabled = true;
+skipBtn.disabled = true;
+const result = maskPrivateInfo(raw);
+textarea.value = "";
+textarea.placeholder = "本文は消去しました（記録・送信していません）";
+if (result.count > 0) {
+addBotMessage("<p>個人情報らしき部分を" + result.count + "件伏せて判定しました。本文は消去済みです。</p>");
+}
+stepPartner(result.masked? classifyMailTopic(result.masked): null);
+});
+skipBtn.addEventListener("click", () => {
+analyzeBtn.disabled = true;
+skipBtn.disabled = true;
+stepPartner(null);
+});
+}
+
+document.getElementById("mail-btn").addEventListener("click", startMailWizard);
+
   /* ---------- 初期メッセージ ---------- */
   addBotMessage(
     "<p>こんにちは。学生自治会全体と協賛部署の仕事について、会則や引き継ぎ資料をもとに答えるチャットです。</p>" +
     "<p>「自治会って何？」「選挙はいつ？」「掲載料いくら？」みたいに雑に聞いて大丈夫です。左の一覧から照会もできます。</p>",
-    { chips: ["学生自治会って何？", "年間の行事は？", "選挙はいつ？", "掲載料いくら？"] }
+    { chips: ["学生自治会って何？", "年間の行事は？", "掲載料いくら？", "メール返信を作る"] }
   );
 })();
