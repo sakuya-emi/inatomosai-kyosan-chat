@@ -331,8 +331,20 @@
   searchEl.addEventListener("input", renderList);
   renderList();
 
+  const sidebarEl = document.getElementById("sidebar");
   document.getElementById("menu-btn").addEventListener("click", () => {
-    document.getElementById("sidebar").classList.toggle("open");
+    if (window.innerWidth <= 820) {
+      sidebarEl.classList.toggle("open");
+    } else {
+      document.querySelector(".layout").classList.toggle("sidebar-collapsed");
+    }
+  });
+  document.getElementById("sidebar-close").addEventListener("click", () => {
+    if (window.innerWidth <= 820) {
+      sidebarEl.classList.remove("open");
+    } else {
+      document.querySelector(".layout").classList.add("sidebar-collapsed");
+    }
   });
 
   /* ---------- 初期メッセージ ---------- */
