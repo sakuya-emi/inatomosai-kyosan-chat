@@ -803,7 +803,7 @@ skipBtn.textContent = "貼らずに選ぶ";
 const examplesBtn = document.createElement("button");
 examplesBtn.type = "button";
 examplesBtn.className = "secondary";
-examplesBtn.textContent = "返信例集を見る（46件）";
+examplesBtn.textContent = "返信例集を見る（47件）";
 examplesBtn.addEventListener("click", () => openExamples(null));
 actions.append(analyzeBtn, skipBtn, examplesBtn);
 bubble.appendChild(actions);
@@ -1101,7 +1101,7 @@ p.textContent = "条件に合う例文がありません。検索語や場面を
 listEl.appendChild(p);
 }
 document.getElementById("examples-count").textContent =
-"例文" + shown + "件を表示中（全46件・18場面）";
+"例文" + shown + "件を表示中（全47件・18場面）";
 }
 
 function openExamples(topicFilter) {
