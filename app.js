@@ -360,17 +360,22 @@
   const sidebarEl = document.getElementById("sidebar");
   const backdropEl = document.getElementById("sidebar-backdrop");
   const menuBtn = document.getElementById("menu-btn");
+  function syncMenuBtn(open) {
+    menuBtn.classList.toggle("is-open", open);
+    menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    menuBtn.setAttribute("aria-label", open ? "Q&A一覧を閉じる" : "Q&A一覧を開く");
+  }
   function setMobileSidebar(open) {
     sidebarEl.classList.toggle("open", open);
     backdropEl.hidden = !open;
-    menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    syncMenuBtn(open);
   }
   menuBtn.addEventListener("click", () => {
     if (window.innerWidth <= 820) {
       setMobileSidebar(!sidebarEl.classList.contains("open"));
     } else {
       const collapsed = document.querySelector(".layout").classList.toggle("sidebar-collapsed");
-      menuBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      syncMenuBtn(!collapsed);
     }
   });
   document.getElementById("sidebar-close").addEventListener("click", () => {
@@ -378,10 +383,19 @@
       setMobileSidebar(false);
     } else {
       document.querySelector(".layout").classList.add("sidebar-collapsed");
-      menuBtn.setAttribute("aria-expanded", "false");
+      syncMenuBtn(false);
     }
   });
   backdropEl.addEventListener("click", () => setMobileSidebar(false));
+  function syncMenuBtnForViewport() {
+    if (window.innerWidth <= 820) {
+      syncMenuBtn(sidebarEl.classList.contains("open"));
+    } else {
+      syncMenuBtn(!document.querySelector(".layout").classList.contains("sidebar-collapsed"));
+    }
+  }
+  syncMenuBtnForViewport();
+  window.addEventListener("resize", syncMenuBtnForViewport);
   document.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape") setMobileSidebar(false);
   });

@@ -78,7 +78,36 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   padding: 10px 16px; border-bottom: 1px solid var(--line); background: #fff;
 }
 .topbar-title { margin: 0; font-weight: 700; flex: 1; }
-.menu-btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 10px; }
+.menu-btn {
+  position: relative; flex: none; width: 42px; height: 42px;
+  border: 1px solid var(--line); background: #fff; border-radius: 12px;
+  cursor: pointer; transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+.menu-btn:hover { border-color: var(--magenta); box-shadow: 0 2px 10px rgba(228,0,110,.14); }
+.menu-btn:active { background: #fff0f6; }
+.menu-btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.menu-line {
+  position: absolute; left: 50%; width: 20px; height: 2.5px; border-radius: 999px;
+  background: var(--ink); transform: translate(-50%, -50%);
+  transition: top .32s cubic-bezier(.65,.05,.25,1), transform .32s cubic-bezier(.65,.05,.25,1),
+              opacity .2s ease, background .2s ease, width .32s cubic-bezier(.65,.05,.25,1);
+}
+.menu-line:nth-child(1) { top: calc(50% - 7px); }
+.menu-line:nth-child(2) { top: 50%; width: 14px; margin-left: -3px; background: var(--magenta); }
+.menu-line:nth-child(3) { top: calc(50% + 7px); }
+.menu-btn:hover .menu-line:nth-child(2) { width: 20px; margin-left: 0; }
+.menu-btn.is-open .menu-line:nth-child(1) {
+  top: 50%; transform: translate(-50%, -50%) rotate(45deg); background: var(--magenta);
+}
+.menu-btn.is-open .menu-line:nth-child(2) {
+  opacity: 0; transform: translate(-50%, -50%) scaleX(0);
+}
+.menu-btn.is-open .menu-line:nth-child(3) {
+  top: 50%; transform: translate(-50%, -50%) rotate(-45deg); background: var(--orange);
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-btn, .menu-line { transition: none; }
+}
 .sidebar-close { margin-left: auto; align-self: flex-start; background: none; border: 1px solid #3a3a3a; border-radius: 999px; color: #f5f2f2; font-size: 13px; font-weight: 700; line-height: 1; padding: 8px 12px; white-space: nowrap; }
 .sidebar-backdrop { display: none; }
 .sidebar { transition: margin-left .22s ease; }
