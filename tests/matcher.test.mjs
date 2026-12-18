@@ -84,7 +84,11 @@ const cases = [
   ["外部業者への支払いはどう進める？", "vendor-payment"],
   ["けいさいりょう いくら", "rates"],
   ["きょうさんぼーど", "sponsor-board"],
-  ["ほうもんのもちもの", "visit-items"]
+  ["ほうもんのもちもの", "visit-items"],
+  ["協賛企業へパンフレットを郵送するとき何を入れる？", "pamphlet-mailing"],
+  ["ロゴデータだけでも広告掲載できる？", "logo-ad"],
+  ["協賛品の数量が事前連絡と違う", "goods-quantity-mismatch"],
+  ["届いた箱の数が聞いていた数と違う", "goods-quantity-mismatch"]
 ];
 
 let failed = 0;
