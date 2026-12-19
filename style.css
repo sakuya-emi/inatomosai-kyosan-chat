@@ -429,3 +429,18 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   .examples-controls { align-items: stretch; flex-direction: column; gap: 6px; }
   .examples-count { text-align: right; }
 }
+
+/* File lookup keeps links and previews within the answer they belong to. */
+.resource-import { margin-top: 10px; font-size: .83rem; line-height: 1.5; }
+.resource-import summary { cursor: pointer; padding-block: 7px; }
+.resource-import p { margin: 5px 0; }
+.resource-import input { max-width: 100%; font: inherit; }
+.resource-clear { margin-top: 6px; font: inherit; }
+.resource-link { display: block; width: fit-content; max-width: 100%; overflow-wrap: anywhere; margin-top: 5px; padding: 7px 0; color: var(--magenta-deep); text-underline-offset: 3px; }
+.resource-date { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; margin-top: 10px; }
+.resource-date label { display: grid; gap: 3px; font-size: .88rem; }
+.resource-date input { padding: 5px; font: inherit; border: 1px solid var(--line); border-radius: 6px; min-height: 42px; }
+.resource-date button:disabled { opacity: .5; cursor: default; }
+.resource-image { margin: 11px 0; }
+.resource-image figcaption { font-size: .88rem; margin-bottom: 4px; }
+.resource-image img { display: block; max-width: 100%; max-height: 650px; object-fit: contain; }

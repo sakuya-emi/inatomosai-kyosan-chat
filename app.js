@@ -7,8 +7,25 @@
   "use strict";
 
   const config = window.KYOSAN_CONFIG || { version: "0.0.0", formResponseUrl: "", entries: {} };
-  const intents = (window.KYOSAN_INTENTS || []).concat(window.KYOSAN_LOCAL_INTENTS || []);
+  const publicIntents = window.KYOSAN_INTENTS || [];
+  const internalIntents = window.KYOSAN_LOCAL_INTENTS || [];
+  const intents = publicIntents.concat(internalIntents);
+  const publicIntentSet = new Set(publicIntents);
   const matcher = window.KyosanMatcher;
+  const resources = window.KyosanResources;
+  const emptyResources = Object.freeze([]);
+  let publicResources = emptyResources, privateResources = emptyResources;
+  let catalogLoaded = false, importVersion = 0, pendingResource = null, dateForm = null;
+  if (window.KYOSAN_PUBLIC_RESOURCES) {
+    try { publicResources = resources.parseCatalog(window.KYOSAN_PUBLIC_RESOURCES, true); }
+    catch (_) { /* 無効な公開カタログを推測で補わない */ }
+  }
+  const publicChecklists = resources.parseCatalog([
+    {category: "other-template", title: "依頼を始める前のチェックシート", url: "templates/check-invitation.txt"},
+    {category: "handover", title: "引き継ぎメモのひな形", url: "templates/handover-notes.txt"},
+    {category: "contract-blank", title: "契約書を準備するための白紙チェックシート", url: "templates/contract-fields-check.txt"},
+    {category: "post-event-report", title: "実施報告のひな形", url: "templates/post-event-report.txt"}
+  ], true);
 
   const chatEl = document.getElementById("chat");
   const formEl = document.getElementById("composer");
@@ -161,22 +178,20 @@
     const e = config.entries || {};
     return Boolean(config.formResponseUrl && e.type && e.question);
   }
-  // 戻り値: "sent" | "no-consent" | "not-configured" | "private"
-  function sendToForm(payload) {
-    if (getConsent() !== "yes") return "no-consent";
-    if (!formReady()) return "not-configured";
-    if (looksPrivate(payload.question || "") || looksPrivate(payload.feedback || "")) return "private";
+  // Only published metadata is ever submitted. Internal content, text input and file data stay on-device.
+  function sendToForm(type, intent) {
+    if (catalogLoaded || internalIntents.length || getConsent() !== "yes" || !formReady()) return false;
+    if (intent && !publicIntentSet.has(intent)) return false;
     const e = config.entries;
     const params = new URLSearchParams();
-    params.set(e.type, payload.type);
-    params.set(e.question, payload.question || "");
-    if (e.answer) params.set(e.answer, payload.answer || "");
-    if (e.feedback) params.set(e.feedback, payload.feedback || "");
+    params.set(e.type, type);
+    params.set(e.question, "本文は送信しません");
+    if (e.answer) params.set(e.answer, intent ? intent.id : "(該当なし)");
     if (e.version) params.set(e.version, config.version || "");
     params.set("submit", "Submit");
     const iframe = document.querySelector('iframe[name="kyosan-form-sink"]');
     iframe.src = config.formResponseUrl + "?" + params.toString();
-    return "sent";
+    return true;
   }
 
   /* ---------- 表示 ---------- */
@@ -245,77 +260,26 @@
     container.appendChild(row);
   }
 
-  function addFeedbackRow(bubble, question, intent) {
+  function addFeedbackRow(bubble, intent) {
     const row = document.createElement("div");
     row.className = "feedback-row";
-    const goodBtn = document.createElement("button");
-    goodBtn.type = "button";
-    goodBtn.className = "feedback-btn";
-    goodBtn.textContent = "役に立った";
-    const badBtn = document.createElement("button");
-    badBtn.type = "button";
-    badBtn.className = "feedback-btn";
-    badBtn.textContent = "答えが違う";
-    row.append(goodBtn, badBtn);
-    bubble.appendChild(row);
-
-    goodBtn.addEventListener("click", () => {
-      goodBtn.classList.add("done");
-      goodBtn.textContent = "ありがとうございます";
-      goodBtn.disabled = true;
-      sendToForm({
-        type: "フィードバック（役に立った）",
-        question,
-        answer: intent ? intent.id + " / " + intent.title : "",
-        feedback: ""
-      });
-    });
-
-    badBtn.addEventListener("click", () => {
-      if (bubble.querySelector(".feedback-panel")) return;
-      const panel = document.createElement("div");
-      panel.className = "feedback-panel";
-      const needsConsent = getConsent() !== "yes";
-      panel.innerHTML =
-        '<label>どう違いましたか？ 欲しかった回答を教えてください。</label>' +
-        '<textarea placeholder="例：掲載料じゃなくて、振込の期限が知りたかった"></textarea>' +
-        (needsConsent
-          ? '<label class="consent-check"><input type="checkbox" class="fb-consent">' +
-            "<span>フィードバック送信のため、データ収集に同意する（質問文とこの内容がGoogleフォームへ送られます）</span></label>"
-          : "") +
-        '<button type="button" class="send-feedback">フィードバックを送る</button>';
-      bubble.appendChild(panel);
-      const textarea = panel.querySelector("textarea");
-      const sendBtn = panel.querySelector(".send-feedback");
-      const consentCheck = panel.querySelector(".fb-consent");
-      textarea.focus();
-      scrollBottom();
-
-      sendBtn.addEventListener("click", () => {
-        const feedback = textarea.value.trim();
-        if (!feedback) { textarea.focus(); return; }
-        if (consentCheck) {
-          if (!consentCheck.checked) { consentCheck.focus(); return; }
-          setConsent("yes");
-        }
-        const result = sendToForm({
-          type: "フィードバック（違う）",
-          question,
-          answer: intent ? intent.id + " / " + intent.title : "",
-          feedback
-        });
+    for (const label of ["役に立った", "答えが違う"]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "feedback-btn";
+      button.textContent = label;
+      button.addEventListener("click", () => {
         const done = document.createElement("p");
         done.className = "feedback-done";
-        done.textContent =
-          result === "sent" ? "フィードバックを送りました。ありがとうございます。" :
-          result === "not-configured" ? "受け付けました（送信先フォームが未設定のため、まだ外部へは送られていません）。" :
-          result === "private" ? "個人情報らしき内容が含まれるため、送信しませんでした。" :
-          "同意が確認できないため、送信しませんでした。";
-        panel.replaceWith(done);
-        badBtn.classList.add("done");
-        scrollBottom();
+        done.setAttribute("role", "status");
+        done.textContent = sendToForm("フィードバック（" + label + "）", intent)
+          ? "選んだ評価を送信しました。質問文は送っていません。"
+          : "記録への同意、または送信先の設定がないため、送信していません。";
+        row.replaceWith(done);
       });
-    });
+      row.append(button);
+    }
+    bubble.append(row);
   }
 
   function addBotMessage(html, options) {
@@ -328,9 +292,175 @@
     div.appendChild(bubble);
     chatEl.appendChild(div);
     if (opts.chips) addChips(bubble, opts.chips);
-    if (opts.feedbackFor) addFeedbackRow(bubble, opts.feedbackFor.question, opts.feedbackFor.intent);
+    if (opts.feedbackFor) addFeedbackRow(bubble, opts.feedbackFor.intent);
     return bubble;
   }
+
+  /* ---------- 資料選び: 日付やファイルは曖昧一致では案内しない ---------- */
+  function clearPendingResource() {
+    pendingResource = null;
+    if (dateForm) {
+      for (const control of dateForm.elements) control.disabled = true;
+      dateForm = null;
+    }
+  }
+  function addResourceLink(bubble, item) {
+    const link = document.createElement("a");
+    link.className = "resource-link";
+    link.textContent = item.title + (item.year ? "（" + item.year + "年度）" : "") +
+      (item.isPublic ? "をダウンロード" : "をDriveで開く");
+    link.href = item.url;
+    if (item.isPublic) {
+      link.download = "";
+    } else {
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.referrerPolicy = "no-referrer";
+      bubble.dataset.privateResource = "true";
+    }
+    bubble.appendChild(link);
+  }
+  function showDateInput(reason) {
+    const bubble = addBotMessage('<p class="answer-title">依頼状を送る予定日はいつですか？</p><p>' +
+      escapeHtml(reason) + '年・月・日を指定すると、確認できた対象期間だけを照合します。</p>');
+    const form = document.createElement("form");
+    form.className = "resource-date";
+    const label = document.createElement("label");
+    label.textContent = "送付予定日";
+    const date = document.createElement("input");
+    date.type = "date";
+    date.min = "1000-01-01";
+    date.max = "9999-12-31";
+    date.required = true;
+    label.appendChild(date);
+    const submit = document.createElement("button");
+    submit.type = "submit";
+    submit.className = "send-btn";
+    submit.textContent = "この日で照合";
+    form.append(label, submit);
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      if (form !== dateForm || !date.value || !form.reportValidity()) return;
+      const selectedDate = date.value;
+      clearPendingResource();
+      ask("依頼状の書式：送付予定日 " + selectedDate);
+    });
+    bubble.append(form);
+    pendingResource = "invitation";
+    dateForm = form;
+  }
+  const displayDate = value => value.replace(/^(\d{4})-0?(\d{1,2})-0?(\d{1,2})$/, "$1年$2月$3日");
+  function handleResourceQuestion(question) {
+    const route = resources.route(question, pendingResource);
+    clearPendingResource();
+    if (!route) return false;
+    const {kind, state, date, year} = route;
+    if (kind === "deadline") {
+      addBotMessage('<p class="answer-title">書式の対象期間は締切ではありません</p>' +
+        '<p>締切や必着日を、このチャットの資料一覧からは確認できません。最新の公式案内か協賛部署の担当者に確認してください。</p>',
+        {chips:["依頼状の書式を選ぶ"]});
+    } else if (kind === "invitation") {
+      if (state !== "exact") {
+        const reason = state === "invalid" ? "実在する日付を指定してください。" :
+          state === "ambiguous" ? "日付を1つに絞ってください。" :
+          state === "year-required" ? "年も含めて指定してください。" : "";
+        showDateInput(reason);
+      } else {
+        const hit = resources.selectInvitation(date, privateResources, publicResources);
+        if (hit.state === "selected") {
+          const resource = hit.item;
+          const bubble = addBotMessage('<p class="answer-title">送付予定日：' + escapeHtml(displayDate(date)) +
+            '</p><p>書式の対象：' + escapeHtml(displayDate(resource.from)) + ' ～ ' + escapeHtml(displayDate(resource.to)) +
+            '（両端を含む）</p><p>この期間は書式選びの目安で、送付締切ではありません。</p>');
+          if (!resource.isPublic) bubble.dataset.privateResource = "true";
+          addResourceLink(bubble, resource);
+        } else {
+          const unconfirmed = hit.state === "overlap"
+            ? "対象の書式が複数あり、どれを使うか確認できません。"
+            : "この送付予定日に対応する書式は確認できません。";
+          const bubble = addBotMessage('<p class="answer-title">送付予定日：' + escapeHtml(displayDate(date)) +
+            '</p><p>' + unconfirmed + ' 別の期間や年度のものでは代用せず、協賛部署で確認してください。</p>' +
+            '<p>以下は日付別の公式書式ではなく、準備用の白紙です。</p>', {chips:["依頼状の書式を選ぶ"]});
+          addResourceLink(bubble, publicChecklists[0]);
+        }
+      }
+    } else if (kind === "manual-choice") {
+      addBotMessage('<p class="answer-title">どの資料を探していますか？</p><p>必要な場面を選んでください。</p>',
+        {chips: ["電話マニュアル", "メールマニュアル", "引き継ぎテンプレート", "その他の資料"]});
+    } else if (kind === "contract-choice") {
+      addBotMessage('<p class="answer-title">記入例と白紙、どちらを見ますか？</p><p>記入例はチャット内の見本画像だけです。</p>',
+        {chips: ["契約書の記入例", "契約書の白紙テンプレート"]});
+    } else {
+      const available = resources.selectCategory(kind, year, privateResources, publicResources);
+      if (kind === "contract-example") {
+        const bubble = addBotMessage('<p class="answer-title">契約書の記入例（閲覧用）</p><p>' +
+          (available.length ? '記入する場所の参考にしてください。原本・署名済みファイルは案内しません。' : '確認済みの画像はありません。実物の原本は案内しません。') +
+          '</p>', {chips:["契約書の白紙テンプレート"]});
+        for (const item of available) {
+          const figure = document.createElement("figure");
+          figure.className = "resource-image";
+          const caption = document.createElement("figcaption");
+          caption.textContent = item.title + (item.year ? "（" + item.year + "年度）" : "");
+          const image = document.createElement("img");
+          image.alt = item.title;
+          image.src = item.image;
+          image.referrerPolicy = "no-referrer";
+          figure.append(caption, image);
+          bubble.append(figure);
+          if (!item.isPublic) bubble.dataset.privateResource = "true";
+        }
+      } else {
+        const categoryNames = {
+          "contract-blank":"契約書の白紙", "phone-manual":"電話マニュアル", "email-manual":"メールマニュアル",
+          "handover":"引き継ぎ資料", "post-event-report":"実施報告のひな形", "other-template":"その他の資料"
+        };
+        const backup = !year && !available.length ? publicChecklists.filter(item => item.category === kind) : [];
+        const copy = available.length ? "登録された資料です。年度や配布権限を確認して使ってください。" :
+          backup.length ? "正式な書式は確認できません。以下は項目整理用の白紙です。正式な契約書や提出様式の代わりには使えません。" :
+          "該当する確認済み資料がありません。担当部署に確認するか、権限のある資料カタログを読み込んでください。";
+        const bubble = addBotMessage('<p class="answer-title">' + escapeHtml(categoryNames[kind] || "資料") + '</p><p>' + copy + '</p>');
+        for (const item of available.concat(backup)) addResourceLink(bubble, item);
+      }
+    }
+    return true;
+  }
+
+  const resourceInput = document.getElementById("resource-file");
+  const resourceStatus = document.getElementById("resource-status");
+  const resourceClear = document.getElementById("resource-clear");
+  function clearCatalog() {
+    ++importVersion;
+    privateResources = emptyResources;
+    catalogLoaded = false;
+    clearPendingResource();
+    resourceClear.hidden = true;
+    for (const bubble of chatEl.querySelectorAll('[data-private-resource="true"]')) bubble.closest('.msg').remove();
+  }
+  resourceClear.addEventListener("click", () => {
+    clearCatalog();
+    resourceStatus.textContent = "このタブからカタログとその資料表示を取り除きました。";
+    resourceInput.focus();
+  });
+  resourceInput.addEventListener("change", async () => {
+    const file = resourceInput.files[0];
+    if (!file) return;
+    resourceInput.value = "";
+    const attempt = ++importVersion;
+    resourceStatus.textContent = "読み込み中…";
+    try {
+      if (file.size > 12000000) throw new Error();
+      const parsed = resources.parseCatalog(JSON.parse(await file.text()));
+      if (attempt !== importVersion) return;
+      clearCatalog();
+      privateResources = parsed;
+      catalogLoaded = true;
+      resourceClear.hidden = false;
+      resourceStatus.textContent = "資料 " + parsed.length + "件をこのタブに読み込みました。";
+    } catch (_) {
+      if (attempt !== importVersion) return;
+      resourceStatus.textContent = "カタログを読み込めませんでした。JSONの版、日付、資料リンクと画像形式を確認してください。";
+    }
+  });
 
   /* ---------- 質問処理 ---------- */
   function ask(rawQuestion) {
@@ -338,6 +468,7 @@
     if (!question) return;
     const userEl = addUserMessage(question);
     if (question === "メール返信を作る") {
+      clearPendingResource();
       requestAnimationFrame(() => scrollToMessage(userEl));
       setTimeout(startMailWizard, reducedMotion ? 0 : 350);
       return;
@@ -353,47 +484,45 @@
   }
 
   function answerQuestion(question) {
-    const result = matcher.match(question, intents, {
+    if (handleResourceQuestion(question)) return;
+    const oneChar = Array.from(matcher.normalize(question)).length <= 1;
+    const result = oneChar ? {level: "fallback", intent: null, candidates: []} : matcher.match(question, intents, {
       lastCat,
       scope: currentScope.cats || currentScope.ids
         ? { cats: currentScope.cats || [], ids: currentScope.ids || [] }
         : null
     });
     const privateHit = looksPrivate(question);
+    const loggable = !privateHit && !catalogLoaded && !internalIntents.length &&
+      (!result.intent || publicIntentSet.has(result.intent));
 
-    if (result.level === "answer" || result.level === "maybe") {
+    if (result.level === "answer") {
       const intent = result.intent;
       lastCat = intent.cat;
-      const maybeNote = result.level === "maybe"
-        ? '<p class="maybe-note">もしかして、このことでしょうか？ 違ったら下の候補か、「答えが違う」から教えてください。</p>'
-        : "";
-      const candidates = result.level === "maybe"
-        ? result.candidates.filter((c) => c.intent.id !== intent.id)
-            .map((c) => c.intent.examples[0] || c.intent.title)
-        : [];
-      const bubble = addBotMessage(
+      addBotMessage(
         '<p class="answer-title">' + escapeHtml(intent.title) + "</p>" +
-        maybeNote + renderAnswer(intent.answer) +
+        renderAnswer(intent.answer) +
         (privateHit ? '<p class="privacy-note">個人情報らしき内容が含まれていたため、この質問は記録しませんでした。</p>' : ""),
-        { chips: candidates.concat(intent.follow || []), feedbackFor: { question, intent } }
+        { chips: intent.follow || [], feedbackFor: loggable ? { intent } : null }
       );
-      void bubble;
-      // 同意済みの場合だけ質問ログを送る（フィードバック欄は空）
-      sendToForm({
-        type: "質問ログ",
-        question,
-        answer: intent.id + " / " + intent.title,
-        feedback: ""
-      });
+      if (loggable) sendToForm("質問ログ", intent);
+    } else if (result.level === "maybe") {
+      const candidates = result.candidates.map((c) => c.intent.examples[0] || c.intent.title);
+      addBotMessage(
+        '<p class="answer-title">何について知りたいですか？</p>' +
+        '<p class="maybe-note">まだ回答を絞れません。近い候補を選ぶか、知りたいことを少し具体的に教えてください。</p>',
+        { chips: [...new Set(candidates)], feedbackFor: loggable ? { intent: null } : null }
+      );
+      if (loggable) sendToForm("質問ログ（候補のみ）", null);
     } else {
       const candidates = result.candidates.map((c) => c.intent.examples[0] || c.intent.title);
       addBotMessage(
         "<p>すみません、用意しているQ&amp;Aでは答えられませんでした。</p>" +
-        "<p>近いものがあれば選んでください。なければ、言い方を変えて聞くか、「答えが違う」から欲しかった回答を送ってください。急ぎの場合は部署長へ。</p>" +
+        "<p>近いものがあれば選んでください。なければ、言い方を変えて聞いてください。急ぎの場合は部署長へ。</p>" +
         (privateHit ? '<p class="privacy-note">個人情報らしき内容が含まれていたため、この質問は記録しませんでした。</p>' : ""),
-        { chips: candidates, feedbackFor: { question, intent: null } }
+        { chips: candidates, feedbackFor: loggable ? { intent: null } : null }
       );
-      sendToForm({ type: "質問ログ", question, answer: "(該当なし)", feedback: "" });
+      if (loggable) sendToForm("質問ログ", null);
     }
   }
 

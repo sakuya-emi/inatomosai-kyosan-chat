@@ -1,2 +1,7 @@
 # 内部情報（個人名・連絡先・口座・NG企業名など）は公開リポジトリに入れない
 data.local.js
+
+# Private catalog is user-supplied at runtime; do not commit working copies.
+*.private.json
+*.local.json
+private/
