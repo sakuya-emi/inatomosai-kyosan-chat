@@ -182,7 +182,7 @@
     const e = config.entries || {};
     return Boolean(config.formResponseUrl && e.type && e.question);
   }
-  // Only published metadata is ever submitted. Internal content, text input and file data stay on-device.
+  // Automatic logging never submits typed content. Only sendFeedbackNote can send a separate user-approved note.
   function sendToForm(type, intent) {
     if (catalogLoaded || internalIntents.length || getConsent() !== "yes" || !formReady()) return false;
     if (intent && !publicIntentSet.has(intent)) return false;
@@ -195,6 +195,39 @@
     params.set("submit", "Submit");
     const iframe = document.querySelector('iframe[name="kyosan-form-sink"]');
     iframe.src = config.formResponseUrl + "?" + params.toString();
+    return true;
+  }
+
+  function sendFeedbackNote(intent, fields) {
+    if (catalogLoaded || internalIntents.length || getConsent() !== "yes" || !formReady()) return false;
+    if (intent && !publicIntentSet.has(intent)) return false;
+    const e = config.entries;
+    if (!/^entry\.\d+$/.test(e.feedback || "")) return false;
+    let dest;
+    try { dest = new URL(config.formResponseUrl); } catch (_) { return false; }
+    if (dest.origin !== "https://docs.google.com" || !/^\/forms\/d\/e\/[A-Za-z0-9_-]+\/formResponse$/.test(dest.pathname) || dest.search || dest.hash) return false;
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = dest.href;
+    form.target = "kyosan-form-sink";
+    form.hidden = true;
+    for (const [name, value] of [
+      [e.type, "フィードバック（答えが違う）"],
+      [e.question, fields.original],
+      [e.answer, (intent ? "回答ID: " + intent.id + "\n" : "回答ID: 該当なし\n") + fields.actual],
+      [e.feedback, "本来聞きたかったこと：\n" + fields.expectedQuestion + "\n\n期待した回答：\n" + fields.expectedAnswer],
+      [e.version, config.version || ""]
+    ]) {
+      if (!/^entry\.\d+$/.test(name || "")) continue;
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = name;
+      input.value = value;
+      form.appendChild(input);
+    }
+    document.body.appendChild(form);
+    form.submit();
+    form.remove();
     return true;
   }
 
@@ -264,26 +297,130 @@
     container.appendChild(row);
   }
 
-  function addFeedbackRow(bubble, intent) {
+  function addFeedbackRow(bubble, intent, original, actual) {
     const row = document.createElement("div");
     row.className = "feedback-row";
-    for (const label of ["役に立った", "答えが違う"]) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "feedback-btn";
-      button.textContent = label;
-      button.addEventListener("click", () => {
-        const done = document.createElement("p");
-        done.className = "feedback-done";
-        done.setAttribute("role", "status");
-        done.textContent = sendToForm("フィードバック（" + label + "）", intent)
-          ? "選んだ評価を送信しました。質問文は送っていません。"
-          : "記録への同意、または送信先の設定がないため、送信していません。";
-        row.replaceWith(done);
+    const positive = document.createElement("button");
+    positive.type = "button";
+    positive.className = "feedback-btn";
+    positive.textContent = "役に立った";
+    const wrong = document.createElement("button");
+    wrong.type = "button";
+    wrong.className = "feedback-btn";
+    wrong.textContent = "答えが違う";
+    wrong.setAttribute("aria-expanded", "false");
+    row.append(positive, wrong);
+    bubble.appendChild(row);
+    const done = (text) => {
+      const p = document.createElement("p");
+      p.className = "feedback-done";
+      p.setAttribute("role", "status");
+      p.textContent = text;
+      row.replaceWith(p);
+    };
+    let panel = null;
+    positive.addEventListener("click", () => {
+      if (panel) { for (const el of panel.querySelectorAll("textarea")) el.value = ""; panel.remove(); panel = null; }
+      done(sendToForm("フィードバック（役に立った）", intent)
+        ? "選んだ評価を送信しました。質問文は送っていません。"
+        : "記録への同意、または送信先の設定がないため、送信していません。");
+    });
+    wrong.addEventListener("click", () => {
+      if (panel) { panel.querySelector("[data-expected-question]").focus(); return; }
+      panel = document.createElement("form");
+      panel.className = "feedback-panel";
+      panel.setAttribute("aria-label", "回答へのフィードバック");
+      const values = {};
+      const field = (key, heading, value, max, placeholder) => {
+        const label = document.createElement("label");
+        label.textContent = heading;
+        const textarea = document.createElement("textarea");
+        textarea.rows = key === "actual" ? 4 : 2;
+        textarea.maxLength = max;
+        textarea.autocomplete = "off";
+        textarea.spellcheck = false;
+        textarea.value = value;
+        if (placeholder) textarea.placeholder = placeholder;
+        if (key === "expectedQuestion") textarea.dataset.expectedQuestion = "";
+        label.appendChild(textarea); values[key] = {textarea, max};
+        return label;
+      };
+      const expectedQ = field("expectedQuestion", "本来聞きたかったこと", original, 800);
+      const expectedA = field("expectedAnswer", "期待した回答", "", 2400, "例：掲載場所と掲載サイズを知りたかった");
+      const originalQ = field("original", "実際の質問", original, 800);
+      const actualA = field("actual", "チャットが返した回答", actual, 4800);
+      const context = document.createElement("details");
+      context.className = "feedback-context";
+      context.open = true;
+      const summary = document.createElement("summary");
+      summary.textContent = "実際の質問・回答を確認／修正";
+      context.append(summary, originalQ, actualA);
+      const note = document.createElement("p");
+      note.className = "feedback-privacy";
+      note.textContent = "実際の質問・回答と、期待した質問・回答の4項目をGoogleフォームへ送ります。送る前に氏名・社名・連絡先・機密事項を除いてください。";
+      const checkLabel = document.createElement("label");
+      checkLabel.className = "consent-check";
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      checkLabel.append(check, document.createTextNode("実際の質問・回答を確認し、この4項目を送る"));
+      check.addEventListener("change", () => {
+        if (check.checked && !context.open) context.open = true;
       });
-      row.append(button);
-    }
-    bubble.append(row);
+      const status = document.createElement("p");
+      status.setAttribute("role", "status");
+      status.className = "feedback-form-status";
+      if (getConsent() !== "yes") status.textContent = "記録への同意がオフです。送るには右上の「記録」から同意してください。";
+      const actions = document.createElement("div");
+      actions.className = "feedback-actions";
+      const send = document.createElement("button");
+      send.type = "submit";
+      send.className = "send-feedback";
+      send.textContent = "Googleフォームに送る";
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "feedback-btn";
+      cancel.textContent = "キャンセル";
+      cancel.addEventListener("click", () => {
+        for (const v of Object.values(values)) v.textarea.value = "";
+        panel.remove(); panel = null;
+        wrong.setAttribute("aria-expanded", "false");
+        wrong.focus();
+      });
+      actions.append(send, cancel);
+      panel.append(expectedQ, expectedA, context, note, checkLabel, actions, status);
+      panel.addEventListener("submit", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const fields = {};
+        for (const [key,{textarea,max}] of Object.entries(values)) {
+          const v = textarea.value.trim();
+          if (!v || Array.from(v).length > max || looksPrivate(v)) {
+            if (context.contains(textarea)) context.open = true;
+            status.textContent = !v ? "4項目すべて確認・入力してください。" : Array.from(v).length > max
+              ? "長い項目を、必要なところだけに絞ってください。"
+              : "メールアドレスや電話番号のような記載を削ってください。送信していません。";
+            textarea.focus();
+            return;
+          }
+          fields[key] = v;
+        }
+        if (!check.checked) {
+          context.open = true;
+          status.textContent = "4項目を確認してから、送信への同意にチェックしてください。";
+          check.focus(); return;
+        }
+        if (!sendFeedbackNote(intent, fields)) {
+          status.textContent = "記録への同意、または送信先の設定がないため、送信していません。";
+          return;
+        }
+        for (const v of Object.values(values)) v.textarea.value = "";
+        panel.remove(); panel = null;
+        done("確認した4項目の送信をGoogleフォームにリクエストしました。");
+      });
+      row.after(panel);
+      wrong.setAttribute("aria-expanded", "true");
+      values.expectedQuestion.textarea.focus();
+    });
   }
 
   function addBotMessage(html, options) {
@@ -293,6 +430,7 @@
     const bubble = document.createElement("div");
     bubble.className = "bubble";
     bubble.innerHTML = html;
+    const actualAnswer = opts.feedbackFor ? Array.from(bubble.childNodes).map(el => el.textContent.trim()).filter(Boolean).join("\n\n") + (opts.chips?.length ? "\n\n表示した候補： " + opts.chips.join("／") : "") : "";
     const mascot = document.createElement("img");
     mascot.className = "bun-avatar";
     mascot.src = "assets/mascot.png";
@@ -306,7 +444,7 @@
     div.append(mascot, bubble);
     chatEl.appendChild(div);
     if (opts.chips) addChips(bubble, opts.chips);
-    if (opts.feedbackFor) addFeedbackRow(bubble, opts.feedbackFor.intent);
+    if (opts.feedbackFor) addFeedbackRow(bubble, opts.feedbackFor.intent, opts.feedbackFor.question, actualAnswer);
     return bubble;
   }
 
@@ -362,6 +500,7 @@
       ? "企業名や一覧の中身はここには表示しません。大学アカウントでTeamsを開き、「学生自治会」チームの該当年度の協賛資料を確認してください。"
       : "連絡先・個別条件・口座情報・署名済みの原本などはここには表示しません。大学アカウントでTeamsを開き、「学生自治会」チームで閲覧権限のある資料を確認してください。";
     const bubble = addBotMessage('<p class="answer-title">' + title + '</p><p>' + copy + '</p>');
+    bubble.dataset.privateResource = "true";
     const link = document.createElement("a");
     link.className = "resource-link";
     link.textContent = "Microsoft Teamsを開く";
@@ -557,7 +696,24 @@
   }
 
   function answerQuestion(question) {
-    if (handleResourceQuestion(question)) return;
+    const before = chatEl.childElementCount;
+    if (handleResourceQuestion(question)) {
+      const last = chatEl.lastElementChild;
+      const bubble = last?.matches(".msg.bot") ? last.querySelector(".bubble") : null;
+      if (chatEl.childElementCount > before && bubble && !bubble.dataset.privateResource &&
+          !catalogLoaded && !internalIntents.length && !looksPrivate(question)) {
+        const response = Array.from(bubble.children).filter(el =>
+          el.matches("p:not(.bun-name),ul,ol,.chips,.resource-file-card") && !el.hidden
+        ).map(el => {
+          if (el.matches(".resource-file-card")) {
+            return "案内した資料: " + (el.querySelector(".resource-download-title")?.textContent || "");
+          }
+          return el.matches(".chips") ? Array.from(el.children).map(c=>c.textContent).join("／") : el.textContent.trim();
+        }).filter(Boolean).join("\n\n");
+        if (response) addFeedbackRow(bubble, null, question, response);
+      }
+      return;
+    }
     const oneChar = Array.from(matcher.normalize(question)).length <= 1;
     const result = oneChar ? {level: "fallback", intent: null, candidates: []} : matcher.match(question, intents, {
       lastCat,
@@ -576,7 +732,7 @@
         '<p class="answer-title">' + escapeHtml(intent.title) + "</p>" +
         renderAnswer(intent.answer) +
         (privateHit ? '<p class="privacy-note">個人情報らしき内容が含まれていたため、この質問は記録しませんでした。</p>' : ""),
-        { chips: intent.follow || [], feedbackFor: loggable ? { intent } : null }
+        { chips: intent.follow || [], feedbackFor: loggable ? { intent, question } : null }
       );
       if (loggable) sendToForm("質問ログ", intent);
     } else if (result.level === "maybe") {
@@ -584,7 +740,7 @@
       addBotMessage(
         '<p class="answer-title">何について知りたいですか？</p>' +
         '<p class="maybe-note">まだ回答を絞れません。近い候補を選ぶか、知りたいことを少し具体的に教えてください。</p>',
-        { chips: [...new Set(candidates)], feedbackFor: loggable ? { intent: null } : null }
+        { chips: [...new Set(candidates)], feedbackFor: loggable ? { intent: null, question } : null }
       );
       if (loggable) sendToForm("質問ログ（候補のみ）", null);
     } else {
@@ -593,7 +749,7 @@
         "<p>すみません、用意しているQ&amp;Aでは答えられませんでした。</p>" +
         "<p>近いものがあれば選んでください。なければ、言い方を変えて聞いてください。急ぎの場合は部署長へ。</p>" +
         (privateHit ? '<p class="privacy-note">個人情報らしき内容が含まれていたため、この質問は記録しませんでした。</p>' : ""),
-        { chips: candidates, feedbackFor: loggable ? { intent: null } : null }
+        { chips: candidates, feedbackFor: loggable ? { intent: null, question } : null }
       );
       if (loggable) sendToForm("質問ログ", null);
     }

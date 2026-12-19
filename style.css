@@ -473,3 +473,17 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .resource-file-card .resource-download-title {margin:0 0 4px;}
 .resource-file-card .resource-file-download {display:inline-flex; align-items:center; min-height:44px; width:fit-content; padding:7px 10px; margin-top:7px; font-weight:700; border:1px solid var(--magenta); border-radius:8px;}
 .resource-file-card .resource-file-download:focus-visible {outline:2px solid var(--orange); outline-offset:2px;}
+
+/* A separate, opt-in path for a comment about a published answer. */
+.feedback-panel label textarea {display:block; min-height:76px; resize:vertical; margin-top:5px;}
+.feedback-panel .feedback-privacy {color:var(--muted); font-size:.8rem; line-height:1.55;}
+.feedback-panel .feedback-actions {display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:9px 0;}
+.feedback-panel .feedback-actions button {min-height:44px;}
+.feedback-form-status {font-size:.83rem; color:var(--magenta-deep);}
+.feedback-form-status:empty {display:none;}
+
+.feedback-panel .feedback-context {margin:6px 0 11px; border:1px solid var(--line); padding:5px 8px; border-radius:8px;}
+.feedback-panel .feedback-context summary {cursor:pointer; color:var(--magenta-deep); font-weight:700; min-height:38px; align-content:center;}
+.feedback-panel .feedback-context label {margin-top:6px;}
+.feedback-panel .consent-check {color:var(--ink); cursor:pointer;}
+.feedback-panel .consent-check input {margin-top:3px; min-width:16px; width:16px; height:16px;}
