@@ -437,6 +437,19 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .resource-import input { max-width: 100%; font: inherit; }
 .resource-clear { margin-top: 6px; font: inherit; }
 .resource-link { display: block; width: fit-content; max-width: 100%; overflow-wrap: anywhere; margin-top: 5px; padding: 7px 0; color: var(--magenta-deep); text-underline-offset: 3px; }
+.resource-download {
+  display: grid; gap: 5px; width: 100%; max-width: 34rem; min-height: 44px;
+  margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px;
+  text-decoration: none; background: var(--paper); color: var(--ink); touch-action: manipulation;
+}
+.resource-download:hover, .resource-download:focus-visible { border-color: var(--magenta-deep); }
+.resource-download:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.resource-download-title { font-weight: 700; line-height: 1.45; }
+.resource-download-preview {
+  font-size: .87rem; line-height: 1.55; color: var(--muted);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+}
+.resource-download-action { color: var(--magenta-deep); font-size: .83rem; font-weight: 700; }
 .resource-date { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; margin-top: 10px; }
 .resource-date label { display: grid; gap: 3px; font-size: .88rem; }
 .resource-date input { padding: 5px; font: inherit; border: 1px solid var(--line); border-radius: 6px; min-height: 42px; }

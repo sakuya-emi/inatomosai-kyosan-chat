@@ -15,16 +15,20 @@
   const resources = window.KyosanResources;
   const emptyResources = Object.freeze([]);
   let publicResources = emptyResources, privateResources = emptyResources;
-  let catalogLoaded = false, importVersion = 0, pendingResource = null, dateForm = null;
+  let catalogLoaded = false, importVersion = 0, pendingResource = null, dateForm = null, previewSerial = 0;
+  const teamsHome = "https://teams.microsoft.com/";
+  const resourceTopicNames = {
+    sponsor: "協賛部署", spring: "春部署", sports: "体育大会", stage: "ステージ企画", talent: "タレント部署", publicity: "広報部署"
+  };
   if (window.KYOSAN_PUBLIC_RESOURCES) {
     try { publicResources = resources.parseCatalog(window.KYOSAN_PUBLIC_RESOURCES, true); }
     catch (_) { /* 無効な公開カタログを推測で補わない */ }
   }
   const publicChecklists = resources.parseCatalog([
-    {category: "other-template", title: "依頼を始める前のチェックシート", url: "templates/check-invitation.txt"},
-    {category: "handover", title: "引き継ぎメモのひな形", url: "templates/handover-notes.txt"},
-    {category: "contract-blank", title: "契約書を準備するための白紙チェックシート", url: "templates/contract-fields-check.txt"},
-    {category: "post-event-report", title: "実施報告のひな形", url: "templates/post-event-report.txt"}
+    {category: "other-template", title: "依頼を始める前のチェックシート", url: "templates/check-invitation.txt", preview: "送付予定日・宛先・添付を確認し、送付後の記録を残すための白紙です。日付別の正式書式ではありません。"},
+    {category: "handover", title: "引き継ぎメモのひな形", url: "templates/handover-notes.txt", preview: "完了したこと、回答待ち、次の担当と期限をまとめるための白紙です。"},
+    {category: "contract-blank", title: "契約書を準備するための白紙チェックシート", url: "templates/contract-fields-check.txt", preview: "当事者・協賛内容・支払いなど、正式書式に記入する前の確認用です。この白紙は契約書ではありません。"},
+    {category: "post-event-report", title: "実施報告のひな形", url: "templates/post-event-report.txt", preview: "行事の実施内容、協賛への対応、残っている作業を整理してから報告できます。"}
   ], true);
 
   const chatEl = document.getElementById("chat");
@@ -304,20 +308,55 @@
       dateForm = null;
     }
   }
+  function configureExternalLink(link) {
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.referrerPolicy = "no-referrer";
+  }
   function addResourceLink(bubble, item) {
     const link = document.createElement("a");
+    const name = item.title + (item.year ? "（" + item.year + "年度）" : "");
     link.className = "resource-link";
-    link.textContent = item.title + (item.year ? "（" + item.year + "年度）" : "") +
-      (item.isPublic ? "をダウンロード" : "をDriveで開く");
     link.href = item.url;
     if (item.isPublic) {
+      link.classList.add("resource-download");
       link.download = "";
+      link.setAttribute("aria-label", name + "をダウンロード");
+      const title = document.createElement("span");
+      title.className = "resource-download-title";
+      title.textContent = name;
+      link.appendChild(title);
+      if (item.preview) {
+        const preview = document.createElement("span");
+        preview.className = "resource-download-preview";
+        preview.id = "resource-preview-" + (++previewSerial);
+        preview.textContent = item.preview;
+        link.setAttribute("aria-describedby", preview.id);
+        link.appendChild(preview);
+      }
+      const action = document.createElement("span");
+      action.className = "resource-download-action";
+      action.textContent = item.url.split(".").pop().toUpperCase() + " をダウンロード ↓";
+      action.setAttribute("aria-hidden", "true");
+      link.appendChild(action);
     } else {
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.referrerPolicy = "no-referrer";
+      link.textContent = name + "をDriveで開く";
+      configureExternalLink(link);
       bubble.dataset.privateResource = "true";
     }
+    bubble.appendChild(link);
+  }
+  function showProtectedResource(roster) {
+    const title = roster ? "協賛企業の一覧は内部資料です" : "この資料は関係者向けです";
+    const copy = roster
+      ? "企業名や一覧の中身はここには表示しません。大学アカウントでTeamsを開き、「学生自治会」チームの該当年度の協賛資料を確認してください。"
+      : "連絡先・個別条件・口座情報・署名済みの原本などはここには表示しません。大学アカウントでTeamsを開き、「学生自治会」チームで閲覧権限のある資料を確認してください。";
+    const bubble = addBotMessage('<p class="answer-title">' + title + '</p><p>' + copy + '</p>');
+    const link = document.createElement("a");
+    link.className = "resource-link";
+    link.textContent = "Microsoft Teamsを開く";
+    link.href = teamsHome;
+    configureExternalLink(link);
     bubble.appendChild(link);
   }
   function showDateInput(reason) {
@@ -354,8 +393,18 @@
     const route = resources.route(question, pendingResource);
     clearPendingResource();
     if (!route) return false;
-    const {kind, state, date, year} = route;
-    if (kind === "deadline") {
+    const {kind, state, date, year, topic} = route;
+    if (kind === "protected-sponsors" || kind === "protected-documents") {
+      showProtectedResource(kind === "protected-sponsors");
+    } else if (kind === "resource-directory") {
+      addBotMessage('<p class="answer-title">探している資料を選んでください</p>', {
+        chips:["依頼状の書式を選ぶ", "契約書", "マニュアル", "部署別の資料", "協賛企業一覧（内部）"]
+      });
+    } else if (kind === "resource-topic-choice") {
+      addBotMessage('<p class="answer-title">どの部署・行事の資料を見ますか？</p>', {
+        chips:route.topics.map(key => resourceTopicNames[key] + "の資料")
+      });
+    } else if (kind === "deadline") {
       addBotMessage('<p class="answer-title">書式の対象期間は締切ではありません</p>' +
         '<p>締切や必着日を、このチャットの資料一覧からは確認できません。最新の公式案内か協賛部署の担当者に確認してください。</p>',
         {chips:["依頼状の書式を選ぶ"]});
@@ -391,7 +440,7 @@
       addBotMessage('<p class="answer-title">記入例と白紙、どちらを見ますか？</p><p>記入例はチャット内の見本画像だけです。</p>',
         {chips: ["契約書の記入例", "契約書の白紙テンプレート"]});
     } else {
-      const available = resources.selectCategory(kind, year, privateResources, publicResources);
+      const available = resources.selectCategory(kind, year, privateResources, publicResources, topic);
       if (kind === "contract-example") {
         const bubble = addBotMessage('<p class="answer-title">契約書の記入例（閲覧用）</p><p>' +
           (available.length ? '記入する場所の参考にしてください。原本・署名済みファイルは案内しません。' : '確認済みの画像はありません。実物の原本は案内しません。') +
@@ -414,11 +463,11 @@
           "contract-blank":"契約書の白紙", "phone-manual":"電話マニュアル", "email-manual":"メールマニュアル",
           "handover":"引き継ぎ資料", "post-event-report":"実施報告のひな形", "other-template":"その他の資料"
         };
-        const backup = !year && !available.length ? publicChecklists.filter(item => item.category === kind) : [];
+        const backup = !year && !topic && !available.length ? publicChecklists.filter(item => item.category === kind) : [];
         const copy = available.length ? "登録された資料です。年度や配布権限を確認して使ってください。" :
           backup.length ? "正式な書式は確認できません。以下は項目整理用の白紙です。正式な契約書や提出様式の代わりには使えません。" :
           "該当する確認済み資料がありません。担当部署に確認するか、権限のある資料カタログを読み込んでください。";
-        const bubble = addBotMessage('<p class="answer-title">' + escapeHtml(categoryNames[kind] || "資料") + '</p><p>' + copy + '</p>');
+        const bubble = addBotMessage('<p class="answer-title">' + escapeHtml(topic ? resourceTopicNames[topic] + "の資料" : categoryNames[kind] || "資料") + '</p><p>' + copy + '</p>');
         for (const item of available.concat(backup)) addResourceLink(bubble, item);
       }
     }

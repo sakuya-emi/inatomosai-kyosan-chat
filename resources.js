@@ -5,6 +5,14 @@
     "invitation", "contract-blank", "contract-example", "phone-manual",
     "email-manual", "handover", "post-event-report", "other-template"
   ]);
+  const topicPatterns = new Map([
+    ["sponsor", /協賛|スポンサー/],
+    ["spring", /春部署|春(?:の)?行事/],
+    ["sports", /体育大会|体育祭|運動会/],
+    ["stage", /ステージ|音響/],
+    ["talent", /タレント|出演者/],
+    ["publicity", /広報|宣伝/]
+  ]);
   const isoPattern = /^(\d{4})-(\d{2})-(\d{2})$/;
   const fullDate = /(?<!\d)(\d{4})(?:\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日|([/-])(\d{1,2})\4(\d{1,2}))(?!\d)/g;
   const partialDate = /(?<!\d)(?:\d{1,2}\s*月\s*\d{1,2}\s*日|\d{1,2}[/.-]\d{1,2})(?!\d)/;
@@ -45,9 +53,44 @@
       /^(?:[\s、。,!?？です。ね]|に|で|から|まで|頃|ごろ|送付|送る|郵送|発送|メール|する|します|予定|つもり|場合|だったら|だと|なら|の|と|〜|~|以降|以前|前後|あたり)*$/.test(rest);
   };
 
+  const sponsorParty = /協賛(?:企業|会社|先|団体)|(?:企業|会社|団体)(?:が|の)協賛|スポンサー(?:企業|会社)?|協賛(?:した|してくれた)(?:企業|会社|団体)/;
+  function sponsorRoster(q) {
+    if (!sponsorParty.test(q)) return false;
+    const prior = /昨年度?|去年|一昨年|前年(?:度)?|前回|過年(?:度)?|過去|歴代|(?:19|20)\d{2}年/.test(q);
+    const roster = /一覧|リスト|名簿|台帳|会社名|企業名/.test(q);
+    const lookup = /どこ|見せ|見たい|見れ|閲覧|確認|教え|誰|どの|ダウンロード|ファイル|ある|共有|探して/.test(q);
+    const prospective = /新規|候補|作成|作り|作る|作って|リストアップ|探し方|選び方|開拓/.test(q);
+    return (roster && (!prospective || prior || /保管|既存|共有/.test(q)) && !/リストアップ/.test(q)) ||
+      (prior && lookup && !prospective);
+  }
+  function protectedRecord(q) {
+    const contract = /契約書|協賛契約/.test(q);
+    const examples = /契約書の?(?:記入)?例|実例|記入(?:済み)?の?例|例として|見本|サンプル|参考画像/.test(q);
+    const signed = /締結済|署名済|押印済|署名入り|押印入り/.test(q);
+    if (contract && (/原本|元ファイル|実物|実際の契約書/.test(q) ||
+        (signed && !examples))) return true;
+    if (/領収書|請求書|見積書|取引明細/.test(q) && /原本|元ファイル|発行済/.test(q) && !/白紙|見本|書き方/.test(q)) return true;
+
+    const specificCompany = /株式会社|有限会社|合同会社|(?:企業|会社|協賛先|各社)別|(?:企業|会社|協賛先|社)ごと|個別の?(?:企業|会社)|その会社|この会社|[一-龯々ァ-ヶA-Za-z]{2,}社の/.test(q);
+    const company = sponsorParty.test(q) || specificCompany;
+    const how = /手順|マニュアル|調べ方|どう調べ|探し方|調べるには|調べれば|見本|例文|書き方|書けば|記入方法|意味|フォーマット|BCC/.test(q);
+    const contacts = /電話番号|連絡先|メールアドレス|担当者(?:名|の名前|は誰|はどなた|を教え)|窓口(?:の)?(?:番号|アドレス)/.test(q);
+    if (company && contacts && !how) return true;
+    const terms = /契約条件|契約内容|個別条件|協賛条件|協賛金額|協賛額|取引条件|入金状況|支払(?:い)?状況|(?:実際の|個別(?:の)?|会社別|企業別|各社の|社ごとの)金額|いくら(?:払|出|受け取)|何円(?:払|出|受け取)/.test(q);
+    if (company && (terms || (specificCompany && /協賛金|金額|掲載料|支払額/.test(q))) &&
+        !how && !/相場|料金表|標準|掲載料の目安/.test(q)) return true;
+    const account = /口座(?:の)?番号|口座(?:の)?名義|振込先(?:の)?(?:口座|銀行(?:名)?|支店(?:名)?)|金融機関コード|銀行(?:の)?支店番号|^振込先(?:を|は)?(?:教え|どこ|何|見せ)/.test(q);
+    return account && !how && !/雛形|ひな形|ダミー|チェック項目/.test(q);
+  }
+
   function route(raw, pending) {
     const q = normalize(raw);
     if (!q) return null;
+    if (protectedRecord(q)) return { kind: "protected-documents" };
+    if (sponsorRoster(q)) return { kind: "protected-sponsors" };
+    if (/^(?:資料|書類|ファイル|テンプレート)(?:は|って|の場所|の保管先)?(?:どこ(?:にある(?:の)?|ですか)?|を見たい|を探したい)?[?。!]*$/.test(q)) {
+      return { kind: "resource-directory" };
+    }
     const invitation = /依頼状|依頼文|依頼書|協賛のお願い/.test(q);
     const deadline = /締[切め]|〆切|期限|必着|いつまで|間に合/.test(q);
     const privateDate = invitation && (/書式|ひな[形型]|テンプレ|様式|版|ファイル|どれ|何日|いつ|タイミング|送付日|発送日|送る日|郵送日/.test(q)
@@ -65,13 +108,18 @@
       if (wantResource) return { kind: example === blank ? "contract-choice" : example ? "contract-example" : "contract-blank", year: getYear(q) };
     }
     const manual = /マニュアル|手順書/.test(q);
+    const phone = /電話|架電/.test(q), email = /メール/.test(q);
+    if (!(manual && (phone || email)) && /資料|手順書|引き継ぎ|引継ぎ?|チェック|テンプレ|マニュアル/.test(q)) {
+      const topics = [...topicPatterns].filter(([, pattern]) => pattern.test(q)).map(([topic]) => topic);
+      if (topics.length === 1) return { kind: "other-template", topic: topics[0], year: getYear(q) };
+      if (topics.length > 1) return { kind: "resource-topic-choice", topics };
+    }
     if ((manual && /引き?継ぎ|引継ぎ?/.test(q)) || /(?:引き?継ぎ|引継ぎ?).*(?:資料|テンプレ|ひな[形型]|様式)/.test(q)) return { kind: "handover", year: getYear(q) };
     if (manual) {
-      const phone = /電話|架電/.test(q), email = /メール/.test(q);
       return { kind: phone === email ? "manual-choice" : phone ? "phone-manual" : "email-manual", year: getYear(q) };
     }
     if (/事後報告|終了後の報告|実施報告|活動報告/.test(q) && /ひな[形型]|テンプレ|様式|ファイル|報告書/.test(q)) return { kind: "post-event-report", year: getYear(q) };
-    if (/その他のテンプレ|その他の資料/.test(q)) return { kind: "other-template", year: getYear(q) };
+    if (/その他のテンプレ|その他の資料|部署別の資料/.test(q)) return { kind: "other-template", year: getYear(q) };
     if (pending === "invitation" && dateReply(q)) return { kind: "invitation", ...readDate(q) };
     return null;
   }
@@ -133,6 +181,11 @@
         const url = isPublic ? assetPath(item.url, false) : driveUrl(item.url);
         if (!url) throw new Error("資料リンクの形式が正しくありません");
         out.url = url;
+        if (isPublic && typeof item.preview === "string") {
+          const preview = item.preview.trim().replace(/\s+/g, " ");
+          if (preview && Array.from(preview).length <= 180 && !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(preview)) out.preview = preview;
+        }
+        if (isPublic && item.category === "other-template" && topicPatterns.has(item.topic)) out.topic = item.topic;
       }
       parsed.push(Object.freeze(out));
     }
@@ -145,10 +198,12 @@
     const selected = preferred.length ? preferred : hits(publicItems);
     return selected.length === 1 ? { state: "selected", item: selected[0] } : { state: selected.length ? "overlap" : "unavailable" };
   }
-  function selectCategory(kind, year, privateItems, publicItems) {
-    const hits = items => items.filter(item => item.category === kind && (!year || item.year === year));
+  function selectCategory(kind, year, privateItems, publicItems, topic) {
+    const hits = items => items.filter(item => item.category === kind && (!year || item.year === year) &&
+      (!topic || item.topic === topic));
     const preferred = hits(privateItems);
-    return preferred.length ? preferred : hits(publicItems);
+    const published = hits(publicItems);
+    return kind === "other-template" ? preferred.concat(published) : preferred.length ? preferred : published;
   }
 
   const api = { assetPath, driveUrl, parseCatalog, readDate, route, selectInvitation, selectCategory };

@@ -55,6 +55,34 @@ for (const [input, pending, kind, state] of [
   ["2090年6月5日の会議は何時？", "invitation", null],
   ["8月5日の電話マニュアル", "invitation", "phone-manual"],
   ["2090-06-05", null, null],
+  ["昨年度の協賛企業一覧を見たい", null, "protected-sponsors"],
+  ["協賛先リスト", null, "protected-sponsors"],
+  ["去年どの企業が協賛した？", null, "protected-sponsors"],
+  ["前年度の協賛企業の連絡先を教えて", null, "protected-documents"],
+  ["スポンサーのメールアドレスが欲しい", null, "protected-documents"],
+  ["架空の株式会社の契約条件を確認したい", null, "protected-documents"],
+  ["企業別の金額と入金状況", null, "protected-documents"],
+  ["協賛先ごとの協賛金はいくら？", null, "protected-documents"],
+  ["協賛企業の担当者は誰？", null, "protected-documents"],
+  ["協賛金の振込先口座の番号を確認したい", null, "protected-documents"],
+  ["振込先を教えて", null, "protected-documents"],
+  ["締結済み契約書の原本をダウンロード", null, "protected-documents"],
+  ["署名済み契約書のPDFをください", null, "protected-documents"],
+  ["締結済みの契約書を見せて", null, "protected-documents"],
+  ["契約書原本を見せて", null, "protected-documents"],
+  ["前年度の領収書原本", null, "protected-documents"],
+  ["協賛企業の選び方は？", null, null],
+  ["新しい協賛企業の候補リストを探して", null, null],
+  ["協賛企業をリストアップしたい", null, null],
+  ["協賛企業の電話番号の調べ方は？", null, null],
+  ["協賛金の掲載料はいくら？", null, null],
+  ["口座番号の書き方", null, null],
+  ["メールのBCCで取引先に送るには？", null, null],
+  ["協賛企業への電話マニュアル", null, "phone-manual"],
+  ["資料どこ？", null, "resource-directory"],
+  ["ステージ企画の手順書", null, "other-template"],
+  ["協賛部署の引き継ぎ資料", null, "other-template"],
+  ["広報部署とステージ企画の資料", null, "resource-topic-choice"],
   ["マニュアル", null, "manual-choice"],
   ["メール手順書", null, "email-manual"],
   ["引き継ぎテンプレート", null, "handover"],
@@ -94,6 +122,24 @@ for (const url of [
   "https://docs.google.com/forms/d/TEST_fixture_Only/viewform",
   "javascript:alert(1)"
 ]) assert.equal(R.driveUrl(url), null, url);
+
+const previewRegistry = R.parseCatalog({version: 1, resources: [
+  {category:"other-template", topic:"sports", title:"架空の大会メモ", preview:"準備、 片付けを確認。", url:"templates/fixture.txt"},
+  {category:"other-template", topic:"publicity", title:"架空の広報メモ", preview:"説明が長い".repeat(70), url:"templates/fixture.txt"},
+  {category:"contract-example", title:"架空の契約例", preview:"表示対象外", image:"templates/fixture.png"}
+]}, true);
+assert.equal(previewRegistry[0].preview, "準備、 片付けを確認。");
+assert.equal(previewRegistry[1].preview, undefined);
+assert.equal(previewRegistry[2].preview, undefined);
+const localOnly = R.parseCatalog({version: 1, resources:[
+  {category:"other-template", topic:"sports", title:"テスト用", preview:"外には出さない", url:"https://drive.google.com/file/d/TEST_fixture_Only/view"}
+]});
+assert.equal(localOnly[0].preview, undefined);
+assert.equal(localOnly[0].topic, undefined);
+assert.equal(R.route("体育大会のチェックリスト").topic, "sports");
+assert.equal(R.route("広報部署の資料").topic, "publicity");
+assert.equal(R.selectCategory("other-template", null, [], previewRegistry, "sports").length, 1);
+assert.equal(R.selectCategory("other-template", null, [], previewRegistry).length, 2);
 
 for (const pathName of ["check-invitation.txt","handover-notes.txt","contract-fields-check.txt","post-event-report.txt"]) {
   const template = fs.readFileSync(path.join(__dirname, "..", "templates", pathName), "utf8");
