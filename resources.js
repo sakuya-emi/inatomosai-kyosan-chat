@@ -185,7 +185,8 @@
           const preview = item.preview.trim().replace(/\s+/g, " ");
           if (preview && Array.from(preview).length <= 180 && !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(preview)) out.preview = preview;
         }
-        if (isPublic && item.category === "other-template" && topicPatterns.has(item.topic)) out.topic = item.topic;
+        if (!isPublic && ["Word","Excel","PDF","PowerPoint","画像","ファイル"].includes(item.format)) out.format = item.format;
+        if (topicPatterns.has(item.topic)) out.topic = item.topic;
       }
       parsed.push(Object.freeze(out));
     }
@@ -199,7 +200,7 @@
     return selected.length === 1 ? { state: "selected", item: selected[0] } : { state: selected.length ? "overlap" : "unavailable" };
   }
   function selectCategory(kind, year, privateItems, publicItems, topic) {
-    const hits = items => items.filter(item => item.category === kind && (!year || item.year === year) &&
+    const hits = items => items.filter(item => (item.category === kind || (kind === "other-template" && topic && item.category !== "invitation" && item.category !== "contract-example")) && (!year || item.year === year) &&
       (!topic || item.topic === topic));
     const preferred = hits(privateItems);
     const published = hits(publicItems);

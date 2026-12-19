@@ -496,3 +496,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .feedback-panel .feedback-context label {margin-top:6px;}
 .feedback-panel .consent-check {color:var(--ink); cursor:pointer;}
 .feedback-panel .consent-check input {margin-top:3px; min-width:16px; width:16px; height:16px;}
+
+.resource-catalog-load { min-height:44px; padding:7px 10px; border:1px solid var(--line); border-radius:8px; background:var(--paper); font:inherit; cursor:pointer; }
+.resource-catalog-load:focus-visible { outline:2px solid var(--orange); outline-offset:2px; }

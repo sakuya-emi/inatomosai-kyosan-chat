@@ -135,15 +135,15 @@ const localOnly = R.parseCatalog({version: 1, resources:[
   {category:"other-template", topic:"sports", title:"テスト用", preview:"外には出さない", url:"https://drive.google.com/file/d/TEST_fixture_Only/view"}
 ]});
 assert.equal(localOnly[0].preview, undefined);
-assert.equal(localOnly[0].topic, undefined);
+assert.equal(localOnly[0].topic, "sports");
+assert.equal(R.selectCategory("other-template", null, localOnly, [], "sports").length, 1);
 assert.equal(R.route("体育大会のチェックリスト").topic, "sports");
 assert.equal(R.route("広報部署の資料").topic, "publicity");
 assert.equal(R.selectCategory("other-template", null, [], previewRegistry, "sports").length, 1);
 assert.equal(R.selectCategory("other-template", null, [], previewRegistry).length, 2);
 
-for (const pathName of ["check-invitation.txt","handover-notes.txt","contract-fields-check.txt","post-event-report.txt"]) {
-  const template = fs.readFileSync(path.join(__dirname, "..", "templates", pathName), "utf8");
-  assert.ok(template.length > 150, pathName);
-  assert.doesNotMatch(template, /https?:\/\/|@/);
-}
-console.log("Resource routing, strict dates, privacy validation and blank templates passed.");
+const originalsOnlyHtml = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const originalsOnlyApp = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+assert.doesNotMatch(originalsOnlyHtml, /public-resources\.js|office-wizard\.js|resource-preview-content\.js/);
+assert.doesNotMatch(originalsOnlyApp, /templates\/|KYOSAN_PUBLIC_RESOURCES|KyosanOfficeWizard/);
+console.log("Resource routing, strict dates, privacy validation and original-only delivery passed.");

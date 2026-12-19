@@ -14,29 +14,12 @@
   const matcher = window.KyosanMatcher;
   const resources = window.KyosanResources;
   const emptyResources = Object.freeze([]);
-  let publicResources = emptyResources, privateResources = emptyResources;
+  let privateResources = emptyResources;
   let catalogLoaded = false, importVersion = 0, pendingResource = null, dateForm = null, previewSerial = 0;
   const teamsHome = "https://teams.microsoft.com/";
   const resourceTopicNames = {
     sponsor: "協賛部署", spring: "春部署", sports: "体育大会", stage: "ステージ企画", talent: "タレント部署", publicity: "広報部署"
   };
-  if (window.KYOSAN_PUBLIC_RESOURCES) {
-    try { publicResources = resources.parseCatalog(window.KYOSAN_PUBLIC_RESOURCES, true); }
-    catch (_) { /* 無効な公開カタログを推測で補わない */ }
-  }
-  const invitationBody = resources.parseCatalog([{
-    category: "other-template",
-    title: "協賛依頼状（送付日未定・本文入りWordひな形）",
-    url: "templates/invitation-undated.docx",
-    preview: "宛先・日付・行事・回答期限は空欄。挨拶と協賛のお願いの本文が入っています。"
-  }], true)[0];
-  const publicChecklists = resources.parseCatalog([
-    {category: "other-template", title: "依頼を始める前のチェックシート", url: "templates/check-invitation.docx", preview: "送付予定日・宛先・添付を確認し、送付後の記録を残すための白紙です。日付別の正式書式ではありません。"},
-    {category: "handover", title: "引き継ぎメモのひな形", url: "templates/handover-notes.docx", preview: "完了したこと、回答待ち、次の担当と期限をまとめるための白紙です。"},
-    {category: "contract-blank", title: "契約書を準備するための白紙チェックシート", url: "templates/contract-fields-check.docx", preview: "当事者・協賛内容・支払いなど、正式書式に記入する前の確認用です。この白紙は契約書ではありません。"},
-    {category: "post-event-report", title: "実施報告のひな形", url: "templates/post-event-report.docx", preview: "行事の実施内容、協賛への対応、残っている作業を整理してから報告できます。"}
-  ], true);
-
   const chatEl = document.getElementById("chat");
   const formEl = document.getElementById("composer");
   const inputEl = document.getElementById("question");
@@ -476,33 +459,40 @@
     const name = item.title + (item.year ? "（" + item.year + "年度）" : "");
     link.className = "resource-link";
     link.href = item.url;
-    if (!item.isPublic) {
-      link.textContent = name + "をDriveで開く";
-      configureExternalLink(link);
-      bubble.dataset.privateResource = "true";
-      bubble.appendChild(link);
-      return;
-    }
     const card = document.createElement("section");
     card.className = "resource-file-card";
     const title = document.createElement("p");
     title.className = "resource-download-title";
     title.textContent = name;
     card.appendChild(title);
-    if (item.preview) {
+    if (item.format) {
       const summary = document.createElement("p");
       summary.className = "resource-download-preview";
-      summary.textContent = item.preview;
+      summary.textContent = item.format + "の原本。ダウンロードはDriveの画面から。";
       card.appendChild(summary);
     }
-    window.KyosanPreview?.addTo(card, {title:name, url:item.url});
-    const format = {docx:"Word",xlsx:"Excel",pdf:"PDF"}[item.url.split(".").pop()] || "ファイル";
     link.classList.add("resource-file-download");
-    link.download = "";
-    link.textContent = format + "をダウンロード";
-    link.setAttribute("aria-label", name + "を" + format + "でダウンロード");
+    link.textContent = "原本をDriveで開く";
+    link.setAttribute("aria-label", name + "の原本をDriveで開く");
+    configureExternalLink(link);
+    bubble.dataset.privateResource = "true";
     card.appendChild(link);
     bubble.appendChild(card);
+  }
+  function addOriginalFallback(bubble) {
+    const link = document.createElement("a");
+    link.className = "resource-link";
+    link.textContent = "Teamsで原本を探す";
+    link.href = teamsHome;
+    configureExternalLink(link);
+    bubble.appendChild(link);
+    if (catalogLoaded) return;
+    const load = document.createElement("button");
+    load.type = "button";
+    load.className = "resource-link resource-catalog-load";
+    load.textContent = "原本カタログを読み込む";
+    load.addEventListener("click", () => { resourceInput.click(); });
+    bubble.appendChild(load);
   }
   function showProtectedResource(roster) {
     const title = roster ? "協賛企業の一覧は内部資料です" : "この資料は関係者向けです";
@@ -544,10 +534,7 @@
       ask("依頼状の書式：送付予定日 " + selectedDate);
     });
     bubble.append(form);
-    const blankNote = document.createElement("p");
-    blankNote.textContent = "送付日が未定なら、先に日付欄が空の依頼状本文を使えます。";
-    bubble.append(blankNote);
-    addResourceLink(bubble, invitationBody);
+    if (!catalogLoaded) addOriginalFallback(bubble);
     pendingResource = "invitation";
     dateForm = form;
   }
@@ -561,7 +548,7 @@
       showProtectedResource(kind === "protected-sponsors");
     } else if (kind === "resource-directory") {
       addBotMessage('<p class="answer-title">探している資料を選んでください</p>', {
-        chips:["依頼状の書式を選ぶ", "契約書", "マニュアル", "部署別の資料", "協賛の依頼メモを作る", "協賛企業一覧（内部）"]
+        chips:["依頼状の書式を選ぶ", "契約書", "マニュアル", "部署別の資料", "協賛企業一覧（内部）"]
       });
     } else if (kind === "resource-topic-choice") {
       addBotMessage('<p class="answer-title">どの部署・行事の資料を見ますか？</p>', {
@@ -578,7 +565,7 @@
           state === "year-required" ? "年も含めて指定してください。" : "";
         showDateInput(reason);
       } else {
-        const hit = resources.selectInvitation(date, privateResources, publicResources);
+        const hit = resources.selectInvitation(date, privateResources, emptyResources);
         if (hit.state === "selected") {
           const resource = hit.item;
           const bubble = addBotMessage('<p class="answer-title">送付予定日：' + escapeHtml(displayDate(date)) +
@@ -591,47 +578,30 @@
             ? "対象の書式が複数あり、どれを使うか確認できません。"
             : "この送付予定日に対応する書式は確認できません。";
           const bubble = addBotMessage('<p class="answer-title">送付予定日：' + escapeHtml(displayDate(date)) +
-            '</p><p>' + unconfirmed + ' 担当部署には日付別の正式書式を確認してください。</p>' +
-            '<p>下のWordは日付欄が空の依頼状本体です。別の期間の書式を選んだものではありません。</p>', {chips:["依頼状の書式を選ぶ"]});
-          addResourceLink(bubble, invitationBody);
+            '</p><p>' + unconfirmed + ' 自治会フォルダに原本があるか、協賛部署に確認してください。</p>', {chips:["依頼状の書式を選ぶ"]});
+          addOriginalFallback(bubble);
         }
       }
     } else if (kind === "manual-choice") {
       addBotMessage('<p class="answer-title">どの資料を探していますか？</p><p>必要な場面を選んでください。</p>',
         {chips: ["電話マニュアル", "メールマニュアル", "引き継ぎテンプレート", "その他の資料"]});
     } else if (kind === "contract-choice") {
-      addBotMessage('<p class="answer-title">記入例と白紙、どちらを見ますか？</p><p>記入例はチャット内の見本画像だけです。</p>',
-        {chips: ["契約書の記入例", "契約書の白紙テンプレート"]});
+      addBotMessage('<p class="answer-title">白紙の契約書を探しますか？</p><p>締結済みの原本はここでは表示しません。</p>',
+        {chips: ["契約書の白紙テンプレート"]});
     } else {
-      const available = resources.selectCategory(kind, year, privateResources, publicResources, topic);
+      const available = resources.selectCategory(kind, year, privateResources, emptyResources, topic);
       if (kind === "contract-example") {
-        const bubble = addBotMessage('<p class="answer-title">契約書の記入例（閲覧用）</p><p>' +
-          (available.length ? '記入する場所の参考にしてください。原本・署名済みファイルは案内しません。' : '確認済みの画像はありません。実物の原本は案内しません。') +
-          '</p>', {chips:["契約書の白紙テンプレート"]});
-        for (const item of available) {
-          const figure = document.createElement("figure");
-          figure.className = "resource-image";
-          const caption = document.createElement("figcaption");
-          caption.textContent = item.title + (item.year ? "（" + item.year + "年度）" : "");
-          const image = document.createElement("img");
-          image.alt = item.title;
-          image.src = item.image;
-          image.referrerPolicy = "no-referrer";
-          figure.append(caption, image);
-          bubble.append(figure);
-          if (!item.isPublic) bubble.dataset.privateResource = "true";
-        }
+        showProtectedResource(false);
       } else {
         const categoryNames = {
           "contract-blank":"契約書の白紙", "phone-manual":"電話マニュアル", "email-manual":"メールマニュアル",
           "handover":"引き継ぎ資料", "post-event-report":"実施報告のひな形", "other-template":"その他の資料"
         };
-        const backup = !year && !topic && !available.length ? publicChecklists.filter(item => item.category === kind) : [];
-        const copy = available.length ? "登録された資料です。年度や配布権限を確認して使ってください。" :
-          backup.length ? "正式な書式は確認できません。以下は項目整理用の白紙です。正式な契約書や提出様式の代わりには使えません。" :
-          "該当する確認済み資料がありません。担当部署に確認するか、権限のある資料カタログを読み込んでください。";
+        const copy = available.length ? (kind === "contract-blank" ? "自治会フォルダにある契約書です。白紙かどうか、使う前に担当者に確認してください。" : "自治会フォルダの原本です。年度と利用範囲を確認して使ってください。") :
+          "このチャットでは該当する原本を確認できません。Teamsで探すか、原本カタログを読み込んでください。";
         const bubble = addBotMessage('<p class="answer-title">' + escapeHtml(topic ? resourceTopicNames[topic] + "の資料" : categoryNames[kind] || "資料") + '</p><p>' + copy + '</p>');
-        for (const item of available.concat(backup)) addResourceLink(bubble, item);
+        for (const item of available) addResourceLink(bubble, item);
+        if (!available.length) addOriginalFallback(bubble);
       }
     }
     return true;
@@ -675,21 +645,14 @@
   });
 
   /* ---------- 質問処理 ---------- */
-  let activeOfficeWizard = null;
-  function startOfficeWizard() {
-    clearPendingResource();
-    activeOfficeWizard?.close();
-    const b = addBotMessage('');
-    if (window.KyosanOfficeWizard) activeOfficeWizard = window.KyosanOfficeWizard.mount(b);
-    else b.appendChild(document.createTextNode("書類作成機能を読み込めません。画面を再読み込みしてください。"));
-  }
   function ask(rawQuestion) {
     const question = String(rawQuestion || "").trim();
     if (!question) return;
     if (/^(?:協賛の)?(?:依頼メモ|協賛メモ|協賛台帳)(?:を)?(?:作る|作りたい|入力する|出力)(?:[。！!])?$/.test(question)) {
-      const buttonRequest = addUserMessage("協賛の依頼メモを作る");
-      startOfficeWizard();
-      requestAnimationFrame(() => scrollToMessage(buttonRequest));
+      addUserMessage(question);
+      const bubble = addBotMessage('<p class="answer-title">原本を使う</p><p>チャットで新しいWordやExcelは作らず、自治会フォルダの原本を案内します。</p>',
+        {chips:["依頼状の書式を選ぶ", "その他の資料"]});
+      addOriginalFallback(bubble);
       return;
     }
     const userEl = addUserMessage(question);
@@ -1509,6 +1472,6 @@ document.getElementById("mail-btn").addEventListener("click", startMailWizard);
   addBotMessage(
     "<p>こんにちは、ぶんちゃんです。稲友祭の準備や自治会の資料探しをお手伝いします。</p>" +
     "<p>「自治会って何？」「選挙はいつ？」「掲載料いくら？」みたいに雑に聞いて大丈夫です。左の一覧から照会もできます。</p>",
-    { chips: ["学生自治会って何？", "年間の行事は？", "掲載料いくら？", "協賛の依頼メモを作る"] }
+    { chips: ["学生自治会って何？", "年間の行事は？", "掲載料いくら？"] }
   );
 })();
