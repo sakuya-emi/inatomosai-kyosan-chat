@@ -34,6 +34,13 @@
     <input id="qa-search" type="search" placeholder="例：掲載料、訪問、催促" autocomplete="off">
     <div class="cat-row" id="cat-row" role="group" aria-label="カテゴリ"></div>
     <ul class="qa-list" id="qa-list"></ul>
+    <details class="resource-import">
+      <summary>内部の資料カタログ</summary>
+      <p>JSONをこのタブだけで読み込みます。送信・保存しません。契約書の記入例は公開許可を確認した匿名画像だけを含めてください。</p>
+      <input id="resource-file" type="file" accept=".json,application/json" aria-label="資料カタログのJSONファイル">
+      <button class="resource-clear" id="resource-clear" type="button" hidden>カタログを取り除く</button>
+      <p id="resource-status" role="status"></p>
+    </details>
     <p class="sidebar-note">答えの元は引き継ぎ資料の要約です。食い違う場合はTeamsの原本を優先してください。</p>
   </aside>
 
@@ -91,10 +98,10 @@
     <h2 id="consent-title">データ収集への同意</h2>
     <p>このチャットの改善のため、同意した場合だけ次の内容をGoogleフォームへ送信します。</p>
     <ul>
-      <li>質問文と、返した回答のタイトル</li>
-      <li>「答えが違う」から送るフィードバック内容</li>
+      <li>公開Q&amp;Aの回答IDと利用状況</li>
+      <li>「役に立った」「答えが違う」のどちらか</li>
     </ul>
-    <p>同意しない場合、送信は一切行われません。あとから画面右上のボタンでいつでも変更できます。質問文にメールアドレスや電話番号らしきものが含まれる場合は、同意していても送信しません。</p>
+    <p>同意しない場合、送信は一切行われません。あとから画面右上のボタンでいつでも変更できます。入力した質問文や自由記述、内部資料の相談は送信しません。</p>
     <div class="modal-actions">
       <button type="button" class="btn-ghost" id="consent-no">同意しない</button>
       <button type="button" class="btn-primary" id="consent-yes">同意する</button>
@@ -111,6 +118,8 @@
 <!-- 内部情報データ（あれば読み込む。公開リポジトリには含まれない） -->
 <script src="data.local.js" onerror="void 0"></script>
 <script src="matcher.js"></script>
+<script src="resources.js"></script>
+<script src="public-resources.js" onerror="void 0"></script>
 <script src="examples.js"></script>
 <script src="app.js"></script>
 </body>
