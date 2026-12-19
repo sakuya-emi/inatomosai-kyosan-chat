@@ -14,11 +14,14 @@
   const matcher = window.KyosanMatcher;
   const resources = window.KyosanResources;
   const emptyResources = Object.freeze([]);
-  let privateResources = emptyResources;
+  let privateResources = emptyResources, publishedOriginals = emptyResources;
+  try {
+    if (window.JICHIKAI_ORIGINAL_DOWNLOADS) publishedOriginals = resources.parseCatalog(window.JICHIKAI_ORIGINAL_DOWNLOADS, true);
+  } catch (_) { /* 不正な配布一覧は使わない */ }
   let catalogLoaded = false, importVersion = 0, pendingResource = null, dateForm = null, previewSerial = 0;
   const teamsHome = "https://teams.microsoft.com/";
   const resourceTopicNames = {
-    sponsor: "協賛部署", spring: "春部署", sports: "体育大会", stage: "ステージ企画", talent: "タレント部署", publicity: "広報部署"
+    sponsor: "協賛部署", meeting: "議事録", spring: "春部署", sports: "体育大会", stage: "ステージ企画", talent: "タレント部署", publicity: "広報部署"
   };
   const chatEl = document.getElementById("chat");
   const formEl = document.getElementById("composer");
@@ -468,22 +471,35 @@
     if (item.format) {
       const summary = document.createElement("p");
       summary.className = "resource-download-preview";
-      summary.textContent = item.format + "の原本。ダウンロードはDriveの画面から。";
+      summary.textContent = item.isPublic ? "自治会フォルダの原本・未加工" : item.format + "の原本。ダウンロードはDriveの画面から。";
       card.appendChild(summary);
     }
     link.classList.add("resource-file-download");
-    link.textContent = "原本をDriveで開く";
-    link.setAttribute("aria-label", name + "の原本をDriveで開く");
-    configureExternalLink(link);
-    bubble.dataset.privateResource = "true";
+    if (item.isPublic) {
+      link.download = item.filename;
+      link.textContent = item.format + "原本をダウンロード";
+      link.setAttribute("aria-label", name + "の" + item.format + "原本をダウンロード");
+    } else {
+      link.textContent = "原本をDriveで開く";
+      link.setAttribute("aria-label", name + "の原本をDriveで開く");
+      configureExternalLink(link);
+      bubble.dataset.privateResource = "true";
+    }
     card.appendChild(link);
     bubble.appendChild(card);
   }
-  function addOriginalFallback(bubble) {
+  function addOriginalFallback(bubble, invitation = false) {
     const link = document.createElement("a");
     link.className = "resource-link";
     link.textContent = "Teamsで原本を探す";
-    link.href = teamsHome;
+    const source = new URL("https://nagoyabunri.sharepoint.com/sites/jichikai/Shared%20Documents/Forms/AllItems.aspx");
+    if (invitation) {
+      source.searchParams.set("id", "/sites/jichikai/Shared Documents/R8年度山口内閣/稲友祭/_協賛部署/_来年度向け/書類/依頼状");
+      link.textContent = "Teamsの依頼状フォルダを開く";
+    } else {
+      link.textContent = "Teamsの自治会資料を開く";
+    }
+    link.href = source.href;
     configureExternalLink(link);
     bubble.appendChild(link);
     if (catalogLoaded) return;
@@ -534,7 +550,7 @@
       ask("依頼状の書式：送付予定日 " + selectedDate);
     });
     bubble.append(form);
-    if (!catalogLoaded) addOriginalFallback(bubble);
+    if (!catalogLoaded) addOriginalFallback(bubble, true);
     pendingResource = "invitation";
     dateForm = form;
   }
@@ -548,7 +564,7 @@
       showProtectedResource(kind === "protected-sponsors");
     } else if (kind === "resource-directory") {
       addBotMessage('<p class="answer-title">探している資料を選んでください</p>', {
-        chips:["依頼状の書式を選ぶ", "契約書", "マニュアル", "部署別の資料", "協賛企業一覧（内部）"]
+        chips:["依頼状の書式を選ぶ", "契約書", "マニュアル", "議事録の様式", "部署別の資料", "協賛企業一覧（内部）"]
       });
     } else if (kind === "resource-topic-choice") {
       addBotMessage('<p class="answer-title">どの部署・行事の資料を見ますか？</p>', {
@@ -565,7 +581,7 @@
           state === "year-required" ? "年も含めて指定してください。" : "";
         showDateInput(reason);
       } else {
-        const hit = resources.selectInvitation(date, privateResources, emptyResources);
+        const hit = resources.selectInvitation(date, privateResources, publishedOriginals);
         if (hit.state === "selected") {
           const resource = hit.item;
           const bubble = addBotMessage('<p class="answer-title">送付予定日：' + escapeHtml(displayDate(date)) +
@@ -579,7 +595,7 @@
             : "この送付予定日に対応する書式は確認できません。";
           const bubble = addBotMessage('<p class="answer-title">送付予定日：' + escapeHtml(displayDate(date)) +
             '</p><p>' + unconfirmed + ' 自治会フォルダに原本があるか、協賛部署に確認してください。</p>', {chips:["依頼状の書式を選ぶ"]});
-          addOriginalFallback(bubble);
+          addOriginalFallback(bubble, true);
         }
       }
     } else if (kind === "manual-choice") {
@@ -589,7 +605,7 @@
       addBotMessage('<p class="answer-title">白紙の契約書を探しますか？</p><p>締結済みの原本はここでは表示しません。</p>',
         {chips: ["契約書の白紙テンプレート"]});
     } else {
-      const available = resources.selectCategory(kind, year, privateResources, emptyResources, topic);
+      const available = resources.selectCategory(kind, year, privateResources, publishedOriginals, topic);
       if (kind === "contract-example") {
         showProtectedResource(false);
       } else {

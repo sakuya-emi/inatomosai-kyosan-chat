@@ -32,7 +32,7 @@
     <ul class="qa-list" id="qa-list"></ul>
     <details class="resource-import">
       <summary>自治会フォルダの原本カタログ</summary>
-      <p>原本カタログ（JSON）をこのタブだけで読み込みます。ファイルは送信・保存せず、原本は既存のDrive権限で開きます。</p>
+      <p>公開対象の原本はカタログなしでダウンロードできます。追加の内部資料を探す場合だけ、原本カタログ（JSON）を読み込んでください。ファイルは送信・保存せず、原本は既存のDrive権限で開きます。</p>
       <input id="resource-file" type="file" accept=".json,application/json" aria-label="資料カタログのJSONファイル">
       <button class="resource-clear" id="resource-clear" type="button" hidden>カタログを取り除く</button>
       <p id="resource-status" role="status"></p>
@@ -114,8 +114,9 @@
 <!-- 内部情報データ（あれば読み込む。公開リポジトリには含まれない） -->
 <script src="data.local.js" onerror="void 0"></script>
 <script src="matcher.js"></script>
-<script src="resources.js?v=original-1"></script>
+<script src="resources.js?v=direct-1"></script>
+<script src="original-downloads.js?v=direct-1"></script>
 <script src="examples.js"></script>
-<script src="app.js?v=manual-1"></script>
+<script src="app.js?v=direct-1"></script>
 </body>
 </html>

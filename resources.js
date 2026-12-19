@@ -7,6 +7,7 @@
   ]);
   const topicPatterns = new Map([
     ["sponsor", /協賛|スポンサー/],
+    ["meeting", /議事録|会議の書類/],
     ["spring", /春部署|春(?:の)?行事/],
     ["sports", /体育大会|体育祭|運動会/],
     ["stage", /ステージ|音響/],
@@ -88,6 +89,7 @@
     if (!q) return null;
     if (protectedRecord(q)) return { kind: "protected-documents" };
     if (sponsorRoster(q)) return { kind: "protected-sponsors" };
+    if (/議事録/.test(q) && /様式|用紙|テンプレ|ひな形|原本|ファイル|見せて|ダウンロード/.test(q)) return {kind:"other-template",topic:"meeting"};
     if (/^(?:資料|書類|ファイル|テンプレート)(?:は|って|の場所|の保管先)?(?:どこ(?:にある(?:の)?|ですか)?|を見たい|を探したい)?[?。!]*$/.test(q)) {
       return { kind: "resource-directory" };
     }
@@ -128,11 +130,12 @@
     return years.length === 1 ? Number(years[0][1]) : null;
   }
 
-  const fileTypes = /.(?:txt|md|docx|pdf|xlsx)$/i;
+  
   const imageTypes = /.(?:png|jpe?g|webp|svg)$/i;
   function assetPath(path, image) {
-    return typeof path === "string" && /^templates\/[a-z0-9][a-z0-9_-]{0,95}\.[a-z]+$/.test(path) &&
-      (image ? imageTypes : fileTypes).test(path) ? path : null;
+    if (typeof path !== "string") return null;
+    return (image ? /^templates\/[a-z0-9][a-z0-9_-]{0,95}\.[a-z]+$/.test(path) && imageTypes.test(path) :
+      /^originals\/[a-z0-9][a-z0-9_-]{0,95}\.(?:docx|xlsx|pdf|pptx)$/.test(path)) ? path : null;
   }
   function driveUrl(value) {
     if (typeof value !== "string" || value.length > 1500 || !/^https:\/\//.test(value) || /[\s\\]/.test(value)) return null;
@@ -185,7 +188,15 @@
           const preview = item.preview.trim().replace(/\s+/g, " ");
           if (preview && Array.from(preview).length <= 180 && !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(preview)) out.preview = preview;
         }
-        if (!isPublic && ["Word","Excel","PDF","PowerPoint","画像","ファイル"].includes(item.format)) out.format = item.format;
+        if (isPublic) {
+          if (typeof item.filename !== "string" || item.filename.length > 180 || !item.filename.trim() ||
+              /[\/\\\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(item.filename) ||
+              !item.filename.toLowerCase().endsWith("." + url.split(".").pop())) {
+            throw new Error("原本のファイル名が正しくありません");
+          }
+          out.filename = item.filename;
+          out.format = {docx:"Word",xlsx:"Excel",pdf:"PDF",pptx:"PowerPoint"}[url.split(".").pop()];
+        } else if (["Word","Excel","PDF","PowerPoint","画像","ファイル"].includes(item.format)) out.format = item.format;
         if (topicPatterns.has(item.topic)) out.topic = item.topic;
       }
       parsed.push(Object.freeze(out));
