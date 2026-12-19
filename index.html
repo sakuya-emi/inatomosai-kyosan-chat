@@ -7,9 +7,7 @@
 <meta name="description" content="学生自治会・協賛部署の仕事や内規について、引き継ぎ資料をもとに答えるチャットボット。自治会メンバー向け。">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/chat-icon.png">
 <link rel="apple-touch-icon" href="assets/chat-icon.png">
-<link rel="stylesheet" href="style.css?v=letter-1">
-<link rel="stylesheet" href="resource-preview.css?v=office-1">
-<link rel="stylesheet" href="office-wizard.css?v=office-1">
+<link rel="stylesheet" href="style.css?v=original-1">
 </head>
 <body>
 <div class="layout">
@@ -33,8 +31,8 @@
     <div class="cat-row" id="cat-row" role="group" aria-label="カテゴリ"></div>
     <ul class="qa-list" id="qa-list"></ul>
     <details class="resource-import">
-      <summary>内部の資料カタログ</summary>
-      <p>JSONをこのタブだけで読み込みます。送信・保存しません。契約書の記入例は公開許可を確認した匿名画像だけを含めてください。</p>
+      <summary>自治会フォルダの原本カタログ</summary>
+      <p>原本カタログ（JSON）をこのタブだけで読み込みます。ファイルは送信・保存せず、原本は既存のDrive権限で開きます。</p>
       <input id="resource-file" type="file" accept=".json,application/json" aria-label="資料カタログのJSONファイル">
       <button class="resource-clear" id="resource-clear" type="button" hidden>カタログを取り除く</button>
       <p id="resource-status" role="status"></p>
@@ -116,12 +114,8 @@
 <!-- 内部情報データ（あれば読み込む。公開リポジトリには含まれない） -->
 <script src="data.local.js" onerror="void 0"></script>
 <script src="matcher.js"></script>
-<script src="resources.js?v=letter-1"></script>
-<script src="public-resources.js?v=office-1" onerror="void 0"></script>
+<script src="resources.js?v=original-1"></script>
 <script src="examples.js"></script>
-<script src="resource-preview-content.js?v=letter-1"></script>
-<script src="resource-preview.js?v=office-1"></script>
-<script src="office-wizard.js?v=office-1"></script>
-<script src="app.js?v=letter-1"></script>
+<script src="app.js?v=original-1"></script>
 </body>
 </html>
