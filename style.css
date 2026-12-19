@@ -461,11 +461,20 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 /* Character layout; the mascot does not change response or access rules. */
 .msg.bot {align-items:flex-start;gap:8px}
 .msg.bot .bubble {min-width:0;max-width:min(88%,calc(100% - 38px))}
-.bun-avatar {width:30px;height:36px;flex:0 0 30px;object-fit:contain;object-position:center top;margin-top:7px}
+.bun-avatar {
+  --bun-size:30px;
+  width:var(--bun-size);height:var(--bun-size);flex:0 0 var(--bun-size);
+  position:relative;overflow:hidden;border-radius:50%;box-sizing:border-box;
+  border:1px solid var(--magenta);background:var(--bot-bg);margin-top:7px;
+}
+.bun-avatar img {
+  position:absolute;left:-35%;top:-10%;width:146%;height:auto;max-width:none;
+  display:block;
+}
 .bubble .bun-name {font-size:12px;font-weight:700;color:var(--magenta-deep);margin:0 0 5px}
 @media(max-width:480px){.msg.bot .bubble{padding-inline:12px}}
 
-.msg.bun-welcome .bun-avatar {width:46px;height:60px;flex-basis:46px;margin-top:2px}
+.msg.bun-welcome .bun-avatar {--bun-size:46px;margin-top:2px}
 .msg.bun-welcome .bubble {max-width:min(88%,calc(100% - 54px))}
 
 /* Public files keep reading and downloading as separate controls. */

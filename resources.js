@@ -93,7 +93,7 @@
     }
     const invitation = /依頼状|依頼文|依頼書|協賛のお願い/.test(q);
     const deadline = /締[切め]|〆切|期限|必着|いつまで|間に合/.test(q);
-    const privateDate = invitation && (/書式|ひな[形型]|テンプレ|様式|版|ファイル|どれ|何日|いつ|タイミング|送付日|発送日|送る日|郵送日|ほしい|欲しい|ください|ダウンロード/.test(q)
+    const privateDate = invitation && (/書式|ひな[形型]|テンプレ|様式|本体|本文|版|ファイル|出して|見せて|送って|どれ|何日|いつ|タイミング|送付日|発送日|送る日|郵送日|ほしい|欲しい|ください|ダウンロード/.test(q)
       || /^(?:協賛の)?(?:依頼状|依頼文|依頼書)(?:を使いたい|がほしい|が欲しい)?[。?]*$/.test(q)
       || readDate(q).state !== "missing");
     if ((invitation || pending === "invitation") && deadline &&

@@ -24,6 +24,12 @@
     try { publicResources = resources.parseCatalog(window.KYOSAN_PUBLIC_RESOURCES, true); }
     catch (_) { /* 無効な公開カタログを推測で補わない */ }
   }
+  const invitationBody = resources.parseCatalog([{
+    category: "other-template",
+    title: "協賛依頼状（送付日未定・本文入りWordひな形）",
+    url: "templates/invitation-undated.docx",
+    preview: "宛先・日付・行事・回答期限は空欄。挨拶と協賛のお願いの本文が入っています。"
+  }], true)[0];
   const publicChecklists = resources.parseCatalog([
     {category: "other-template", title: "依頼を始める前のチェックシート", url: "templates/check-invitation.docx", preview: "送付予定日・宛先・添付を確認し、送付後の記録を残すための白紙です。日付別の正式書式ではありません。"},
     {category: "handover", title: "引き継ぎメモのひな形", url: "templates/handover-notes.docx", preview: "完了したこと、回答待ち、次の担当と期限をまとめるための白紙です。"},
@@ -432,12 +438,15 @@
     bubble.className = "bubble";
     bubble.innerHTML = html;
     const actualAnswer = opts.feedbackFor ? Array.from(bubble.childNodes).map(el => el.textContent.trim()).filter(Boolean).join("\n\n") + (opts.chips?.length ? "\n\n表示した候補： " + opts.chips.join("／") : "") : "";
-    const mascot = document.createElement("img");
+    const mascot = document.createElement("span");
     mascot.className = "bun-avatar";
-    mascot.src = "assets/mascot.png";
-    mascot.alt = "";
-    mascot.width = 30;
-    mascot.height = 36;
+    mascot.setAttribute("aria-hidden", "true");
+    const portrait = document.createElement("img");
+    portrait.src = "assets/mascot.png";
+    portrait.alt = "";
+    portrait.width = 125;
+    portrait.height = 168;
+    mascot.appendChild(portrait);
     const name = document.createElement("p");
     name.className = "bun-name";
     name.textContent = "ぶんちゃん";
@@ -535,6 +544,10 @@
       ask("依頼状の書式：送付予定日 " + selectedDate);
     });
     bubble.append(form);
+    const blankNote = document.createElement("p");
+    blankNote.textContent = "送付日が未定なら、先に日付欄が空の依頼状本文を使えます。";
+    bubble.append(blankNote);
+    addResourceLink(bubble, invitationBody);
     pendingResource = "invitation";
     dateForm = form;
   }
@@ -578,9 +591,9 @@
             ? "対象の書式が複数あり、どれを使うか確認できません。"
             : "この送付予定日に対応する書式は確認できません。";
           const bubble = addBotMessage('<p class="answer-title">送付予定日：' + escapeHtml(displayDate(date)) +
-            '</p><p>' + unconfirmed + ' 別の期間や年度のものでは代用せず、協賛部署で確認してください。</p>' +
-            '<p>以下は日付別の公式書式ではなく、準備用の白紙です。</p>', {chips:["依頼状の書式を選ぶ"]});
-          addResourceLink(bubble, publicChecklists[0]);
+            '</p><p>' + unconfirmed + ' 担当部署には日付別の正式書式を確認してください。</p>' +
+            '<p>下のWordは日付欄が空の依頼状本体です。別の期間の書式を選んだものではありません。</p>', {chips:["依頼状の書式を選ぶ"]});
+          addResourceLink(bubble, invitationBody);
         }
       }
     } else if (kind === "manual-choice") {
