@@ -457,3 +457,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .resource-image { margin: 11px 0; }
 .resource-image figcaption { font-size: .88rem; margin-bottom: 4px; }
 .resource-image img { display: block; max-width: 100%; max-height: 650px; object-fit: contain; }
+
+/* Character layout; the mascot does not change response or access rules. */
+.msg.bot {align-items:flex-start;gap:8px}
+.msg.bot .bubble {min-width:0;max-width:min(88%,calc(100% - 38px))}
+.bun-avatar {width:30px;height:36px;flex:0 0 30px;object-fit:contain;object-position:center top;margin-top:7px}
+.bubble .bun-name {font-size:12px;font-weight:700;color:var(--magenta-deep);margin:0 0 5px}
+@media(max-width:480px){.msg.bot .bubble{padding-inline:12px}}
+
+.msg.bun-welcome .bun-avatar {width:46px;height:60px;flex-basis:46px;margin-top:2px}
+.msg.bun-welcome .bubble {max-width:min(88%,calc(100% - 54px))}

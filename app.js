@@ -289,11 +289,21 @@
   function addBotMessage(html, options) {
     const opts = options || {};
     const div = document.createElement("div");
-    div.className = "msg bot";
+    div.className = chatEl.childElementCount === 0 ? "msg bot bun-welcome" : "msg bot";
     const bubble = document.createElement("div");
     bubble.className = "bubble";
     bubble.innerHTML = html;
-    div.appendChild(bubble);
+    const mascot = document.createElement("img");
+    mascot.className = "bun-avatar";
+    mascot.src = "assets/mascot.png";
+    mascot.alt = "";
+    mascot.width = 30;
+    mascot.height = 36;
+    const name = document.createElement("p");
+    name.className = "bun-name";
+    name.textContent = "ぶんちゃん";
+    bubble.prepend(name);
+    div.append(mascot, bubble);
     chatEl.appendChild(div);
     if (opts.chips) addChips(bubble, opts.chips);
     if (opts.feedbackFor) addFeedbackRow(bubble, opts.feedbackFor.intent);
@@ -1313,7 +1323,7 @@ document.getElementById("mail-btn").addEventListener("click", startMailWizard);
 
   /* ---------- 初期メッセージ ---------- */
   addBotMessage(
-    "<p>こんにちは。学生自治会全体と協賛部署の仕事について、会則や引き継ぎ資料をもとに答えるチャットです。</p>" +
+    "<p>こんにちは、ぶんちゃんです。稲友祭の準備や自治会の資料探しをお手伝いします。</p>" +
     "<p>「自治会って何？」「選挙はいつ？」「掲載料いくら？」みたいに雑に聞いて大丈夫です。左の一覧から照会もできます。</p>",
     { chips: ["学生自治会って何？", "年間の行事は？", "掲載料いくら？", "メール返信を作る"] }
   );
