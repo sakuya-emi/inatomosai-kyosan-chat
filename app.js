@@ -214,8 +214,9 @@
     for (const [name, value] of [
       [e.type, "フィードバック（答えが違う）"],
       [e.question, fields.original],
-      [e.answer, (intent ? "回答ID: " + intent.id + "\n" : "回答ID: 該当なし\n") + fields.actual],
-      [e.feedback, "本来聞きたかったこと：\n" + fields.expectedQuestion + "\n\n期待した回答：\n" + fields.expectedAnswer],
+      [e.answer, intent ? intent.id : "(該当なし)"],
+      [e.feedback, "チャットが返した回答：\n" + fields.actual +
+        "\n\n本来聞きたかったこと：\n" + fields.expectedQuestion + "\n\n期待した回答：\n" + fields.expectedAnswer],
       [e.version, config.version || ""]
     ]) {
       if (!/^entry\.\d+$/.test(name || "")) continue;
