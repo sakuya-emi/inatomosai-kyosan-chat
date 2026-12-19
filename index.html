@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ぶんちゃん｜稲友祭の案内役</title>
-<meta name="description" content="学生自治会・協賛部署の仕事や内規について、引き継ぎ資料をもとに答えるチャットボット。自治会メンバー向け。">
+<title>ぶんちゃん｜自治会執行部マニュアル</title>
+<meta name="description" content="名古屋文理大学の学生自治会執行部向けマニュアル。役員の仕事、会議・会計、年間行事、引き継ぎ資料を調べられます。">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/chat-icon.png">
 <link rel="apple-touch-icon" href="assets/chat-icon.png">
-<link rel="stylesheet" href="style.css?v=original-1">
+<link rel="stylesheet" href="style.css?v=manual-1">
 </head>
 <body>
 <div class="layout">
@@ -15,8 +15,8 @@
     <div class="brand">
       <img class="brand-mark" src="assets/chat-icon.png" width="40" height="40" alt="">
       <div>
-        <p class="brand-title">学生自治会<br>内規チャット</p>
-        <p class="brand-sub">稲友祭・学生自治会</p>
+        <p class="brand-title">自治会執行部<br>マニュアル</p>
+        <p class="brand-sub">名古屋文理大学 学生自治会</p>
       </div>
     </div>
 
@@ -27,7 +27,7 @@
     </div>
 
     <label class="search-label" for="qa-search">Q&amp;Aを照会する</label>
-    <input id="qa-search" type="search" placeholder="例：掲載料、訪問、催促" autocomplete="off">
+    <input id="qa-search" type="search" placeholder="例：役員、会計、引き継ぎ" autocomplete="off">
     <div class="cat-row" id="cat-row" role="group" aria-label="カテゴリ"></div>
     <ul class="qa-list" id="qa-list"></ul>
     <details class="resource-import">
@@ -44,7 +44,7 @@
   <main class="main">
     <header class="topbar">
       <button class="menu-btn" id="menu-btn" type="button" aria-label="Q&A一覧を開く" aria-expanded="false"><span class="menu-line"></span><span class="menu-line"></span><span class="menu-line"></span></button>
-      <p class="topbar-title">ぶんちゃん｜稲友祭の案内役</p>
+      <p class="topbar-title"><span>ぶんちゃん</span><span class="topbar-manual">自治会マニュアル</span></p>
       <button class="mail-btn" id="mail-btn" type="button">メール返信</button>
       <button class="mail-btn examples-btn" id="examples-btn" type="button">返信例集</button>
       <button class="consent-btn" id="consent-btn" type="button">記録：未設定</button>
@@ -63,7 +63,7 @@
 
     <form class="composer" id="composer">
       <label class="sr-only" for="question">質問</label>
-      <textarea id="question" rows="1" placeholder="質問を入力（例：パンフの広告データ来てない、催促どうする？）"></textarea>
+      <textarea id="question" rows="1" placeholder="例：会議はいつ？ 立て替えた費用はどう精算する？"></textarea>
       <button class="send-btn" type="submit">送信</button>
     </form>
     <p class="composer-note">氏名・電話番号・メールアドレスなどの個人情報は入力しないでください。</p>
@@ -109,13 +109,13 @@
 <iframe name="kyosan-form-sink" title="送信" hidden></iframe>
 
 <script src="config.js"></script>
-<script src="data.js"></script>
+<script src="data.js?v=manual-1"></script>
 <script src="popular.js"></script>
 <!-- 内部情報データ（あれば読み込む。公開リポジトリには含まれない） -->
 <script src="data.local.js" onerror="void 0"></script>
 <script src="matcher.js"></script>
 <script src="resources.js?v=original-1"></script>
 <script src="examples.js"></script>
-<script src="app.js?v=original-1"></script>
+<script src="app.js?v=manual-1"></script>
 </body>
 </html>

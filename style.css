@@ -499,3 +499,28 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 
 .resource-catalog-load { min-height:44px; padding:7px 10px; border:1px solid var(--line); border-radius:8px; background:var(--paper); font:inherit; cursor:pointer; }
 .resource-catalog-load:focus-visible { outline:2px solid var(--orange); outline-offset:2px; }
+
+.topbar-manual::before { content: "｜"; }
+@media (max-width: 440px) {
+  .topbar-title { overflow: visible; white-space: normal; line-height: 1.16; font-size: 14px; }
+  .topbar-title span { display: block; }
+  .topbar-manual { font-size: 10.5px; white-space: normal; overflow-wrap: anywhere; }
+  .topbar-manual::before { content: none; }
+}
+@media (max-width: 440px) {
+  .topbar {
+    display: grid;
+    grid-template-columns: 42px auto auto auto;
+    grid-template-areas: "menu title title title" "menu mail examples consent";
+    gap: 5px 4px;
+    padding: 8px;
+  }
+  .topbar .menu-btn { grid-area: menu; }
+  .topbar-title { grid-area: title; }
+  .topbar-title span { display: inline; }
+  .topbar-manual::before { content: "｜"; }
+  .topbar #mail-btn { grid-area: mail; }
+  .topbar #examples-btn { grid-area: examples; }
+  .topbar #consent-btn { grid-area: consent; }
+  .topbar .mail-btn, .topbar .consent-btn { padding-inline: 5px; }
+}
