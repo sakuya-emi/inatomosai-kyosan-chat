@@ -4,8 +4,8 @@ const path = require("node:path");
 const fs = require("node:fs");
 const R = require("../resources.js");
 
-const sample = (from, to, path = "templates/test-only-fixture.txt") => ({
-  category: "invitation", title: "架空のテスト", from, to, url: path
+const sample = (from, to, path = "originals/test-only-fixture.docx") => ({
+  category: "invitation", title: "架空のテスト", from, to, url: path, filename: "テスト.docx"
 });
 const publicData = R.parseCatalog({version: 1, resources: [
   sample("2090-06-01", "2090-06-10"), sample("2090-06-21", "2090-06-30")
@@ -124,8 +124,8 @@ for (const url of [
 ]) assert.equal(R.driveUrl(url), null, url);
 
 const previewRegistry = R.parseCatalog({version: 1, resources: [
-  {category:"other-template", topic:"sports", title:"架空の大会メモ", preview:"準備、 片付けを確認。", url:"templates/fixture.txt"},
-  {category:"other-template", topic:"publicity", title:"架空の広報メモ", preview:"説明が長い".repeat(70), url:"templates/fixture.txt"},
+  {category:"other-template", topic:"sports", title:"架空の大会メモ", preview:"準備、 片付けを確認。", url:"originals/fixture.docx", filename:"テスト.docx"},
+  {category:"other-template", topic:"publicity", title:"架空の広報メモ", preview:"説明が長い".repeat(70), url:"originals/fixture.docx", filename:"テスト.docx"},
   {category:"contract-example", title:"架空の契約例", preview:"表示対象外", image:"templates/fixture.png"}
 ]}, true);
 assert.equal(previewRegistry[0].preview, "準備、 片付けを確認。");
@@ -147,3 +147,12 @@ const originalsOnlyApp = fs.readFileSync(path.join(__dirname, "..", "app.js"), "
 assert.doesNotMatch(originalsOnlyHtml, /public-resources\.js|office-wizard\.js|resource-preview-content\.js/);
 assert.doesNotMatch(originalsOnlyApp, /templates\/|KYOSAN_PUBLIC_RESOURCES|KyosanOfficeWizard/);
 console.log("Resource routing, strict dates, privacy validation and original-only delivery passed.");
+const sandbox = {window: {}};
+require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'original-downloads.js'), 'utf8'),sandbox);
+const manifest = R.parseCatalog(sandbox.window.JICHIKAI_ORIGINAL_DOWNLOADS,true);
+assert.equal(manifest.filter(x=>x.category==='invitation').length,10);
+assert.equal(R.selectInvitation("2027-08-21", [], manifest).item.filename,"依頼状2027 8月21~31日.docx");
+assert.equal(R.selectCategory("other-template",null,[],manifest,"meeting").length,1);
+assert.equal(R.selectCategory("phone-manual",null,[],manifest).length,2);
+for (const f of manifest) assert.ok(fs.existsSync(path.join(__dirname, "..", f.url)),f.url);
+assert.throws(()=>R.parseCatalog([{category:"other-template",title:"x",url:"originals/x.docx",filename:"../a.docx"}],true));
